@@ -1,0 +1,198 @@
+/* Apple User Guide Print Theme for Embedded Flow Studio */
+
+@page {
+  size: letter;
+  margin: 0.76in 0.7in 0.76in 0.7in;
+  @top-left {
+    content: "Embedded Flow Studio — User Manual";
+    font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 8.2pt; font-weight: 500; color: #6E6E73;
+    border-bottom: 0.6pt solid #E5E5EA; padding-bottom: 6pt; margin-bottom: 10pt;
+  }
+  @top-right {
+    content: "Version " var(--manual-version, "0.7.5");
+    font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 8.2pt; font-weight: 500; color: #6E6E73;
+    border-bottom: 0.6pt solid #E5E5EA; padding-bottom: 6pt; margin-bottom: 10pt;
+  }
+  @bottom-left {
+    content: "Hawfinch Technologies Private Limited · Apache-2.0";
+    font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 8pt; color: #86868B;
+    border-top: 0.6pt solid #E5E5EA; padding-top: 6pt; margin-top: 10pt;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 8pt; font-weight: 600; color: #6E6E73;
+    border-top: 0.6pt solid #E5E5EA; padding-top: 6pt; margin-top: 10pt;
+  }
+}
+
+@page :first {
+  margin: 0;
+  @top-left { content: none; border: none; }
+  @top-right { content: none; border: none; }
+  @bottom-left { content: none; border: none; }
+  @bottom-right { content: none; border: none; }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: #FFFFFF; color: #1D1D1F;
+  font-family: "Inter", "Liberation Sans", "DejaVu Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 9.9pt; line-height: 1.54;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+/* Cover Page */
+.cover-page {
+  width: 8.5in; height: 11in;
+  padding: 1.0in 0.85in 0.85in 0.85in;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8F9FB 100%);
+  break-after: page; page-break-after: always;
+}
+.cover-top {
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1pt solid #E5E5EA; padding-bottom: 14pt;
+}
+.cover-brand { display: flex; align-items: center; gap: 10pt; font-size: 10.5pt; font-weight: 600; color: #1D1D1F; }
+.cover-pill {
+  display: inline-block; padding: 4pt 11pt; border-radius: 999px;
+  background: #EFF6FF; border: 0.8pt solid #BFDBFE; color: #0071E3;
+  font-size: 9pt; font-weight: 600;
+}
+.cover-hero { margin-top: 24pt; }
+.cover-eyebrow {
+  font-size: 9.5pt; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: #0071E3; margin-bottom: 10pt;
+}
+.cover-title {
+  font-size: 36pt; font-weight: 700; line-height: 1.08;
+  letter-spacing: -0.03em; color: #1D1D1F; margin: 0 0 10pt 0;
+}
+.cover-subtitle {
+  font-size: 20pt; font-weight: 500; letter-spacing: -0.015em;
+  color: #515154; margin: 0 0 18pt 0;
+}
+.cover-lead { font-size: 11.4pt; line-height: 1.6; color: #515154; max-width: 5.6in; margin: 0 0 24pt 0; }
+.cover-art { margin: 10pt 0 16pt 0; }
+.cover-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin-top: 12pt; }
+.cover-meta-card { background: #FFFFFF; border: 0.8pt solid #E5E5EA; border-radius: 10pt; padding: 10pt 11pt; }
+.cover-meta-label {
+  font-size: 7.5pt; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; color: #86868B; margin-bottom: 3pt;
+}
+.cover-meta-val { font-size: 8.7pt; font-weight: 600; color: #1D1D1F; white-space: nowrap; }
+.cover-footer {
+  border-top: 1pt solid #E5E5EA; padding-top: 14pt;
+  display: flex; justify-content: space-between; font-size: 8.8pt; color: #6E6E73;
+}
+
+/* Table of Contents */
+.toc-page { break-after: page; page-break-after: always; }
+.toc-eyebrow {
+  font-size: 8.2pt; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: #0071E3; margin-bottom: 3pt;
+}
+.toc-title {
+  font-size: 21pt; font-weight: 700; letter-spacing: -0.025em; color: #1D1D1F;
+  margin: 0 0 11pt 0; padding-bottom: 8pt; border-bottom: 1pt solid #E5E5EA;
+}
+.toc-list { display: flex; flex-direction: column; gap: 5.5pt; }
+.toc-item {
+  background: #F9FAFB; border: 0.75pt solid #E5E5EA; border-radius: 7pt;
+  padding: 6.2pt 10pt; break-inside: avoid;
+}
+.toc-chapter-link {
+  display: flex; align-items: baseline; gap: 8pt;
+  text-decoration: none; color: #1D1D1F; font-weight: 700; font-size: 9.8pt;
+}
+.toc-num {
+  color: #0071E3; font-size: 8.2pt; font-weight: 700; min-width: 62pt;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.toc-subs { margin-top: 2.5pt; padding-left: 70pt; font-size: 7.8pt; color: #6E6E73; line-height: 1.36; }
+
+/* Chapters */
+.chapter { break-before: page; page-break-before: always; }
+.chapter-eyebrow {
+  font-size: 8.2pt; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.11em; color: #0071E3; margin-bottom: 3pt;
+}
+.chapter h1 {
+  font-size: 20.5pt; font-weight: 700; letter-spacing: -0.025em; line-height: 1.18;
+  color: #1D1D1F; margin: 0 0 10pt 0; padding-bottom: 8pt; border-bottom: 1pt solid #E5E5EA;
+}
+.chapter h2 {
+  font-size: 13pt; font-weight: 700; letter-spacing: -0.015em; color: #1D1D1F;
+  margin: 15pt 0 6pt 0; break-after: avoid; page-break-after: avoid;
+}
+.chapter h3 {
+  font-size: 10.6pt; font-weight: 700; color: #1D1D1F;
+  margin: 11pt 0 4.5pt 0; break-after: avoid; page-break-after: avoid;
+}
+
+p { margin: 0 0 7pt 0; color: #2C2C2E; }
+ul, ol { margin: 3.5pt 0 9pt 0; padding-left: 18pt; }
+li { margin: 2.5pt 0; color: #2C2C2E; }
+a { color: #0071E3; text-decoration: none; }
+hr { border: none; border-top: 0.8pt solid #E5E5EA; margin: 12pt 0; }
+
+code {
+  font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; font-size: 8.3pt;
+  background: #F2F4F7; border: 0.6pt solid #E5E7EB; border-radius: 3.5pt;
+  padding: 0.5pt 3.5pt; color: #1D1D1F;
+}
+pre {
+  background: #F5F7FA; border: 0.8pt solid #E2E8F0; border-radius: 7pt;
+  padding: 8pt 9.5pt; margin: 7pt 0 10pt 0;
+  font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-size: 7.45pt; line-height: 1.46; white-space: pre-wrap;
+  overflow-wrap: anywhere; break-inside: avoid;
+}
+pre code { background: transparent; border: none; padding: 0; font-size: inherit; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt 0; font-size: 8.5pt; line-height: 1.4; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+th {
+  background: #F5F5F7; color: #1D1D1F; font-weight: 700; text-align: left;
+  padding: 5pt 7.5pt; border-top: 1pt solid #D2D2D7; border-bottom: 1pt solid #D2D2D7;
+}
+td { padding: 4.1pt 7.5pt; border-bottom: 0.6pt solid #E5E5EA; vertical-align: top; color: #2C2C2E; overflow-wrap: break-word; }
+tbody tr:nth-child(even) td { background: #FCFCFD; }
+
+/* Figures, Images & SVGs */
+.manual-figure { margin: 8pt 0 10pt 0; break-inside: avoid; page-break-inside: avoid; text-align: center; }
+.manual-figure img {
+  display: block; max-width: 100%; max-height: 3.95in; width: auto; height: auto;
+  margin: 0 auto; border-radius: 8pt; border: 0.9pt solid #D2D2D7;
+}
+.manual-caption { margin-top: 4.5pt; font-size: 8.3pt; font-style: italic; color: #6E6E73; }
+svg { max-width: 100%; height: auto; display: block; margin: 7pt auto 10pt auto; break-inside: avoid; }
+
+/* Admonitions & OS Tabs */
+.admonition {
+  border-radius: 8pt; border: 0.8pt solid #DCE4F0; border-left: 3.5pt solid #0071E3;
+  background: #F5F9FF; padding: 8pt 10.5pt; margin: 8pt 0 10pt 0; break-inside: avoid;
+}
+.admonition.tip { background: #F2FBF6; border-color: #C7EBD5; border-left-color: #16A34A; }
+.admonition.warning { background: #FFF9EF; border-color: #F6DFB0; border-left-color: #D97706; }
+.admonition.danger { background: #FEF2F2; border-color: #FECACA; border-left-color: #DC2626; }
+.admonition-title { font-weight: 700; font-size: 9pt; color: #1D1D1F; margin: 0 0 3pt 0; }
+.admonition p:last-child, .admonition ul:last-child { margin-bottom: 0; }
+
+.os-tabs-stack { display: flex; flex-direction: column; gap: 6.5pt; margin: 7pt 0 11pt 0; }
+.os-tab-card { border: 0.8pt solid #E5E5EA; border-radius: 8pt; overflow: hidden; break-inside: avoid; }
+.os-tab-label {
+  background: #F5F5F7; border-bottom: 0.6pt solid #E5E5EA;
+  padding: 4pt 10pt; font-size: 8.3pt; font-weight: 700; color: #1D1D1F;
+}
+.os-tab-body { padding: 6.5pt 10pt; background: #FFFFFF; }
+.os-tab-body > :first-child { margin-top: 0; }
+.os-tab-body > :last-child { margin-bottom: 0; }

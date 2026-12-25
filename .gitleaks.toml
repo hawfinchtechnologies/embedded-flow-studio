@@ -1,0 +1,26 @@
+title = "Embedded Flow Studio Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Strict allowlist for lockfiles, generated license notices, public verification keys, and exact synthetic test literals"
+paths = [
+  '''^src-tauri/Cargo\.lock$''',
+  '''^package-lock\.json$''',
+  '''^public/THIRD_PARTY_LICENSES\.html$''',
+  '''^dist/THIRD_PARTY_LICENSES\.html$''',
+]
+regexes = [
+  '''(?i)\b(?:test|mock|dummy|example|placeholder)[_-]?(?:secret|token|key|password)[0-9a-zA-Z_-]*\b''',
+  '''EmbeddedStudioFlowSecureKey2026!''',
+  '''dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVGRURGN0NBRjg2NzVEN0EKUldSNlhXZjR5dmZ0N3ozY3MvMHQ3eW9ERXlWZjBTeTlmeUVnVjRReU0rdVlvVTBtVkhDOGF2cFIK''',
+  '''dW50cnVzdGVkIGNvbW1lbnQ6IGtleQpSV1Q=''',
+  '''-----BEGIN PRIVATE KEY-----(?:\\n|\r?\n)ONLYKEY(?:\\n|\r?\n)-----END PRIVATE KEY-----''',
+  '''-----BEGIN PRIVATE KEY-----(?:\\\\n|\\n|\r?\n)MIIEvQIBADANBgkqhkiG9w0BAQEFAAOCAQ8A(?:\\\\n|\\n|\r?\n)-----END PRIVATE KEY-----''',
+  '''-----BEGIN PRIVATE KEY-----",\r?\n  "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQTestSynthetic",\r?\n  "-----END PRIVATE KEY-----''',
+  '''MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQTestSynthetic''',
+  '''-----BEGIN RSA PRIVATE KEY-----\s*(?:ONLYKEY|PLACEHOLDER|\.\.\.)''',
+  '''\b(?:tls_secret_password|esp32-flow-admin|Factory_Password|YOUR_WIFI_PASSWORD|SuperSecretPassword123|top-secret-ota|factory-secret)\b''',
+  '''\bembedded_flow_studio_[a-z0-9_]+\b''',
+]

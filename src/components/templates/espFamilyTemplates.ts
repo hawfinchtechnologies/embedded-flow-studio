@@ -1,0 +1,212 @@
+import type { TemplateDefinition } from "./templateData";
+
+export const ESP_FAMILY_TEMPLATES: TemplateDefinition[] = [
+  {
+    id: "esp32s3_ble_i2c_hub",
+    title: "ESP32-S3 Edge BLE + I2C Telemetry Hub",
+    description:
+      "Dual-core ESP32-S3 hub polling a BMP280 sensor on native I2C (GPIO8/9), displaying readings on SSD1306 OLED, and streaming BLE 5.0 GATT notifications.",
+    category: "Healthcare",
+    targetId: "esp32s3",
+    difficulty: "Intermediate",
+    tags: ["ESP32-S3", "BLE 5.0", "I2C", "OLED", "Native USB"],
+    graph: {
+      targetId: "esp32s3",
+      nodes: [
+        {
+          id: "s3_tmr_1",
+          type: "interval_timer",
+          position: { x: 60, y: 170 },
+          data: { label: "1Hz Sample Clock", intervalMs: 1000, startOnBoot: true },
+        },
+        {
+          id: "s3_i2c_1",
+          type: "i2c_sensor",
+          position: { x: 320, y: 170 },
+          data: {
+            label: "BMP280 Env Sensor",
+            sensorType: "bmp280",
+            i2cSda: 8,
+            i2cScl: 9,
+            i2cAddr: 0x76,
+            outputKey: "temperature",
+            pollIntervalMs: 1000,
+          },
+        },
+        {
+          id: "s3_oled_1",
+          type: "oled_display",
+          position: { x: 620, y: 80 },
+          data: {
+            label: "Edge Status OLED",
+            displayTitle: "S3 Telemetry Hub",
+            displayLines: 2,
+            i2cSda: 8,
+            i2cScl: 9,
+            i2cAddr: 0x3c,
+            showProgressBar: true,
+          },
+        },
+        {
+          id: "s3_ble_1",
+          type: "ble_notify",
+          position: { x: 620, y: 270 },
+          data: {
+            label: "BLE 5.0 Telemetry",
+            deviceName: "ESP32S3-Edge-Hub",
+            serviceUuid: "181A",
+            charUuid: "2A6E",
+            notifyOnChange: true,
+            notifyIntervalMs: 1000,
+          },
+        },
+      ],
+      edges: [
+        { id: "s3_e1", source: "s3_tmr_1", sourceHandle: "trigger", target: "s3_i2c_1", targetHandle: "trigger", animated: true },
+        { id: "s3_e2", source: "s3_i2c_1", sourceHandle: "value", target: "s3_oled_1", targetHandle: "line_1", animated: true },
+        { id: "s3_e3", source: "s3_i2c_1", sourceHandle: "json", target: "s3_ble_1", targetHandle: "notify", animated: true },
+      ],
+    },
+  },
+  {
+    id: "esp32c3_battery_gpio_wake",
+    title: "ESP32-C3 Ultra-Low-Power Battery Sensor (GPIO Wake)",
+    description:
+      "Single-core RISC-V ESP32-C3 sampling ADC1 (GPIO1), smoothing via EMA, publishing over Wi-Fi MQTT, and entering deep sleep with GPIO3 wakeup.",
+    category: "Agriculture",
+    targetId: "esp32c3",
+    difficulty: "Beginner",
+    tags: ["ESP32-C3", "Deep Sleep", "GPIO Wake", "ADC1", "MQTT"],
+    graph: {
+      targetId: "esp32c3",
+      nodes: [
+        {
+          id: "c3_wifi_1",
+          type: "wifi",
+          position: { x: 60, y: 40 },
+          data: { label: "Field Wi-Fi", ssid: "Field_Sensor_WLAN" },
+        },
+        {
+          id: "c3_adc_1",
+          type: "adc_in",
+          position: { x: 60, y: 200 },
+          data: {
+            label: "Battery / Moisture ADC1",
+            pin: 1,
+            adcPin: 1,
+            attenuation: "11db",
+            voltageRef: 3.3,
+            samplesAvg: 8,
+            intervalMs: 1000,
+          },
+        },
+        {
+          id: "c3_flt_1",
+          type: "signal_filter",
+          position: { x: 340, y: 200 },
+          data: { label: "EMA Filter", filterType: "ema", alpha: 0.25 },
+        },
+        {
+          id: "c3_fmt_1",
+          type: "string_format",
+          position: { x: 600, y: 200 },
+          data: { label: "JSON Packet", inputCount: 1, template: '{"vbat":{{slot_0}}}', precision: 2 },
+        },
+        {
+          id: "c3_mqtt_1",
+          type: "mqtt_pub",
+          position: { x: 880, y: 120 },
+          data: { label: "Telemetry Publish", broker: "broker.emqx.io", port: 1883, topic: "esp32c3/battery", qos: 1 },
+        },
+        {
+          id: "c3_sleep_1",
+          type: "deep_sleep",
+          position: { x: 880, y: 290 },
+          data: { label: "GPIO3 Deep Sleep", sleepMode: "deep", sleepSeconds: 300, wakePin: 3, wakeLevel: "LOW" },
+        },
+      ],
+      edges: [
+        { id: "c3_e1", source: "c3_adc_1", sourceHandle: "voltage", target: "c3_flt_1", animated: true },
+        { id: "c3_e2", source: "c3_flt_1", target: "c3_fmt_1", targetHandle: "slot_0", animated: true },
+        { id: "c3_e3", source: "c3_fmt_1", target: "c3_mqtt_1", animated: true },
+        { id: "c3_e4", source: "c3_fmt_1", target: "c3_sleep_1", targetHandle: "trigger", animated: true },
+      ],
+    },
+  },
+  {
+    id: "esp32c6_wifi6_modbus_bridge",
+    title: "ESP32-C6 Wi-Fi 6 Industrial Modbus RTU Bridge",
+    description:
+      "Wi-Fi 6 ESP32-C6 running a Core 0 FreeRTOS worker polling RS485 Modbus RTU on Serial1 (RX=22, TX=23, DE=10) and publishing scaled readings over MQTT.",
+    category: "Industrial",
+    targetId: "esp32c6",
+    difficulty: "Advanced",
+    tags: ["ESP32-C6", "Wi-Fi 6", "Modbus RTU", "Serial1", "Core 0 RTOS"],
+    graph: {
+      targetId: "esp32c6",
+      nodes: [
+        {
+          id: "c6_wifi_1",
+          type: "wifi",
+          position: { x: 60, y: 40 },
+          data: { label: "Plant Wi-Fi 6", ssid: "Industrial_WiFi6_OT" },
+        },
+        {
+          id: "c6_rtos_1",
+          type: "rtos_task",
+          position: { x: 60, y: 210 },
+          data: {
+            label: "Core 0 Poller",
+            coreId: 0,
+            taskName: "ModbusPollTask",
+            stackSize: 4096,
+            priority: 2,
+            taskDelayMs: 500,
+          },
+        },
+        {
+          id: "c6_mb_1",
+          type: "modbus_rtu",
+          position: { x: 340, y: 210 },
+          data: {
+            label: "RS485 PLC Meter",
+            slaveId: 1,
+            functionCode: 3,
+            registerAddr: 100,
+            registerCount: 1,
+            baudRate: 9600,
+            uartPort: 1,
+            rxPin: 22,
+            txPin: 23,
+            dePin: 10,
+            pollIntervalMs: 1000,
+          },
+        },
+        {
+          id: "c6_map_1",
+          type: "math_map",
+          position: { x: 640, y: 210 },
+          data: { label: "Scale Engineering Units", inMin: 0, inMax: 1000, outMin: 0, outMax: 100, clamp: true },
+        },
+        {
+          id: "c6_mqtt_1",
+          type: "mqtt_pub",
+          position: { x: 920, y: 120 },
+          data: { label: "SCADA MQTT Uplink", broker: "broker.emqx.io", port: 1883, topic: "esp32c6/modbus/ch1", qos: 1 },
+        },
+        {
+          id: "c6_web_1",
+          type: "web_server",
+          position: { x: 920, y: 290 },
+          data: { label: "Local Diagnostics UI", webPort: 80, webTitle: "ESP32-C6 Modbus Bridge", enableRestApi: true },
+        },
+      ],
+      edges: [
+        { id: "c6_e1", source: "c6_rtos_1", sourceHandle: "tick", target: "c6_mb_1", targetHandle: "trigger", animated: true },
+        { id: "c6_e2", source: "c6_mb_1", sourceHandle: "value", target: "c6_map_1", animated: true },
+        { id: "c6_e3", source: "c6_map_1", target: "c6_mqtt_1", animated: true },
+        { id: "c6_e4", source: "c6_map_1", target: "c6_web_1", targetHandle: "telemetry", animated: true },
+      ],
+    },
+  },
+];

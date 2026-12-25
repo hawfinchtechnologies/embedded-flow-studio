@@ -1,0 +1,121 @@
+site_name: Embedded Flow Studio
+site_description: Design, simulate, and deploy microcontroller firmware visually.
+site_author: Hawfinch Technologies Private Limited
+site_url: https://hawfinchtechnologies.github.io/embedded-flow-studio/
+repo_url: https://github.com/hawfinchtechnologies/embedded-flow-studio
+repo_name: hawfinchtechnologies/embedded-flow-studio
+copyright: Copyright &copy; 2026 Hawfinch Technologies Private Limited · Licensed under Apache-2.0
+
+theme:
+  name: material
+  language: en
+  palette:
+    # Light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: white
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    # Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.tracking
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+plugins:
+  - search
+  - mermaid2
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - attr_list
+  - md_in_html
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  generator: false
+
+exclude_docs: |
+  ARCHITECTURE_AND_LEARNINGS.md
+  AUTONOMOUS_LIBRARY_MANAGEMENT.md
+  CODE_SIGNING_AND_UPDATER.md
+  CROSS_PLATFORM_STANDARDS.md
+  security/
+  security/*
+
+nav:
+  - Overview: index.md
+  - Downloads: downloads.md
+  - Getting Started: GETTING_STARTED.md
+  - User Manual:
+      - Manual Overview: USER_MANUAL.md
+      - "1. Welcome & Setup": manual/01-welcome-and-setup.md
+      - "2. Tour of the Workspace": manual/02-workspace-tour.md
+      - "3. Hands-On Examples": manual/03-hands-on-examples.md
+      - "4. Testing Before You Plug In": manual/04-simulation-and-validation.md
+      - "5. Uploading & Reading Live Data": manual/05-uploading-and-monitoring.md
+      - "6. Complete Block Reference": manual/06-block-reference.md
+      - "7. Organizing, Sharing & Protecting Projects": manual/07-studio-tools-and-security.md
+      - "8. Boards, Safe Pins & Preferences": manual/08-hardware-and-preferences.md
+      - "9. Troubleshooting & Glossary": manual/09-troubleshooting-and-glossary.md
+  - Block Reference:
+      - Library Overview: nodes/index.md
+      - Analog & Digital I/O: nodes/analog-digital.md
+      - Sensors & Displays: nodes/sensors-storage.md
+      - Timing & Logic: nodes/timing-logic.md
+      - Data Transformation: nodes/data-transform.md
+      - Industrial Protocols: nodes/industrial-protocols.md
+      - Wireless & Cloud: nodes/wireless-cloud.md
+      - Power & System: nodes/system-diagnostics.md
+  - Studio Tools:
+      - Real-Time Simulation: tooling/simulation.md
+      - Multi-Device Topology: tooling/topology.md
+      - Flow Diff & Time Machine: tooling/version-history.md
+      - Node Grouping & Subflows: tooling/subflows.md
+      - Flow Templates: tooling/templates.md
+      - AI Hardware Advisor: tooling/ai-advisor.md
+      - RBAC Flow Locking: tooling/flow-locking.md
+      - Signed Audit Log: tooling/audit-journal.md
+      - Headless Studio CLI: tooling/headless-cli.md
+  - Hardware & Security:
+      - ESP32 Hardware Reference: HARDWARE_REFERENCE_ESP32.md
+      - ESP32-S3 / C3 / C6 Hardware Reference: HARDWARE_REFERENCE_ESP32_FAMILY.md
+      - ESP8266 Hardware Reference: HARDWARE_REFERENCE_ESP8266.md
+      - Security & Flash Protection: EMBEDDED_SECRETS_AND_SECURITY.md
+      - Encrypted Project Format: BINARY_ENCRYPTED_FLOW_PERSISTENCE.md
+      - Release Notes: release-notes.md

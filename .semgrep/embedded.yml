@@ -1,0 +1,133 @@
+rules:
+  - id: embedded-ts-no-dangerously-set-inner-html
+    message: Disallow dangerouslySetInnerHTML in Embedded Flow Studio frontend code; render structured React elements instead.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    pattern-regex: 'dangerouslySetInnerHTML\s*='
+    paths:
+      exclude:
+        - "**/__tests__/**"
+        - "**/*.test.ts"
+        - "**/*.test.tsx"
+        - "**/*.spec.ts"
+        - "**/*.spec.tsx"
+
+  - id: embedded-ts-no-eval
+    message: Disallow dynamic code execution via eval() in frontend code.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    pattern-regex: '\beval\s*\('
+    paths:
+      exclude:
+        - "**/__tests__/**"
+        - "**/*.test.ts"
+        - "**/*.test.tsx"
+        - "**/*.spec.ts"
+        - "**/*.spec.tsx"
+
+  - id: embedded-ts-no-new-function
+    message: Disallow dynamic code execution via new Function() in frontend code.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    pattern-regex: '\bnew\s+Function\s*\('
+    paths:
+      exclude:
+        - "**/__tests__/**"
+        - "**/*.test.ts"
+        - "**/*.test.tsx"
+        - "**/*.spec.ts"
+        - "**/*.spec.tsx"
+
+  - id: embedded-ts-no-inner-outer-html
+    message: Disallow direct .innerHTML or .outerHTML assignment in frontend code to prevent DOM XSS.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    pattern-regex: '\.(?:innerHTML|outerHTML)\s*='
+    paths:
+      exclude:
+        - "**/__tests__/**"
+        - "**/*.test.ts"
+        - "**/*.test.tsx"
+        - "**/*.spec.ts"
+        - "**/*.spec.tsx"
+
+  - id: embedded-ts-no-document-write
+    message: Disallow document.write()/document.writeln() in frontend code to prevent DOM XSS.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    pattern-regex: '\bdocument\.write(?:ln)?\s*\('
+    paths:
+      exclude:
+        - "**/__tests__/**"
+        - "**/*.test.ts"
+        - "**/*.test.tsx"
+        - "**/*.spec.ts"
+        - "**/*.spec.tsx"
+
+  - id: embedded-ts-no-javascript-href
+    message: "Avoid javascript: URLs in href attributes; use explicit event handlers instead."
+    severity: WARNING
+    languages:
+      - typescript
+      - javascript
+    pattern-regex: 'href\s*=\s*["''`]\s*javascript:'
+    paths:
+      exclude:
+        - "**/__tests__/**"
+        - "**/*.test.ts"
+        - "**/*.test.tsx"
+        - "**/*.spec.ts"
+        - "**/*.spec.tsx"
+
+  - id: embedded-rust-no-tls-cert-bypass
+    message: Disallow hardcoded TLS certificate or hostname verification disablement in Rust production code.
+    severity: ERROR
+    languages:
+      - rust
+    pattern-regex: '(?:danger_accept_invalid_certs|danger_accept_invalid_hostnames)\s*\(\s*true\s*\)'
+    paths:
+      exclude:
+        - "**/*_tests.rs"
+        - "**/tests/**"
+
+  - id: embedded-rust-no-shell-command
+    message: Disallow spawning interactive OS shells via Command::new("sh"|"bash"|"cmd"|"powershell"); invoke explicit binaries with argv arrays instead.
+    severity: ERROR
+    languages:
+      - rust
+    pattern-regex: 'Command::new\s*\(\s*"(?:sh|bash|cmd|cmd\.exe|powershell|pwsh)"\s*\)'
+    paths:
+      exclude:
+        - "**/*_tests.rs"
+        - "**/tests/**"
+
+  - id: embedded-rust-no-wildcard-bind
+    message: Disallow binding network listeners to 0.0.0.0 in Embedded Flow Studio Rust code; bind to 127.0.0.1 loopback only.
+    severity: ERROR
+    languages:
+      - rust
+    pattern-regex: '"0\.0\.0\.0(?::\d+)?"'
+    paths:
+      exclude:
+        - "**/*_tests.rs"
+        - "**/tests/**"
+
+  - id: embedded-tauri-no-http-timestamp-url
+    message: Windows authenticode timestampUrl in tauri.conf.json must use https:// rather than plaintext http://.
+    severity: ERROR
+    languages:
+      - json
+    pattern-regex: '"timestampUrl"\s*:\s*"http://'
+    paths:
+      include:
+        - "src-tauri/tauri.conf.json"

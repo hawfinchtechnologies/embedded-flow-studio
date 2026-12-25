@@ -1,0 +1,13 @@
+# Synchronized RustSec exception configuration for cargo-audit.
+# Must stay identical to src-tauri/audit.toml and synchronized with
+# src-tauri/deny.toml and docs/security/VULNERABILITY_EXCEPTIONS.md.
+
+[advisories]
+ignore = [
+    # Owner: Platform Security | proc-macro-error 1.0.4 (unmaintained, compile-time proc-macro only) | Review: 2027-03-10
+    "RUSTSEC-2024-0370",
+    # Owner: Platform Security | glib 0.18.5 (unsound VariantStrIter, transitive via Tauri Linux GTK bindings; unused) | Review: 2027-03-10
+    "RUSTSEC-2024-0429",
+    # Owner: Platform Security | chrono 0.4.45 (unmaintained, UTC timestamp formatting only; no CVE) | Review: 2027-03-10
+    "RUSTSEC-2026-0543",
+]

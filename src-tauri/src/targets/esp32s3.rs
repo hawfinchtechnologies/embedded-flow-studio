@@ -1,0 +1,75 @@
+use super::models::TargetDefinition;
+use super::pin_helpers::{pin, strap_pin, warn_pin};
+
+/// Returns the datasheet-accurate ESP32-S3-DevKitC-1 target definition.
+/// Omits forbidden internal SPI flash pins (GPIO26-32) from selectable pinouts.
+pub fn get_esp32s3_target() -> TargetDefinition {
+    let psram_warn = "Octal PSRAM pin on N8R8/N16R8 modules. Avoid if Octal PSRAM is enabled.";
+    let pins = vec![
+        strap_pin(0, "GPIO0", &["GPIO", "RTC_GPIO0"], "Boot strapping pin (LOW enters USB/UART download mode)."),
+        pin(1, "GPIO1", &["GPIO", "ADC1_CH0", "TOUCH1", "RTC_GPIO1"]),
+        pin(2, "GPIO2", &["GPIO", "ADC1_CH1", "TOUCH2", "RTC_GPIO2"]),
+        strap_pin(3, "GPIO3", &["GPIO", "ADC1_CH2", "TOUCH3", "RTC_GPIO3"], "Strapping pin: JTAG signal source selection."),
+        pin(4, "GPIO4", &["GPIO", "ADC1_CH3", "TOUCH4", "RTC_GPIO4"]),
+        pin(5, "GPIO5", &["GPIO", "ADC1_CH4", "TOUCH5", "RTC_GPIO5"]),
+        pin(6, "GPIO6", &["GPIO", "ADC1_CH5", "TOUCH6", "RTC_GPIO6"]),
+        pin(7, "GPIO7", &["GPIO", "ADC1_CH6", "TOUCH7", "RTC_GPIO7"]),
+        pin(8, "GPIO8", &["GPIO", "ADC1_CH7", "TOUCH8", "I2C_SDA", "RTC_GPIO8"]),
+        pin(9, "GPIO9", &["GPIO", "ADC1_CH8", "TOUCH9", "I2C_SCL", "RTC_GPIO9"]),
+        pin(10, "GPIO10", &["GPIO", "ADC1_CH9", "TOUCH10", "FSPI_CS", "RTC_GPIO10"]),
+        pin(11, "GPIO11", &["GPIO", "ADC2_CH0", "TOUCH11", "FSPI_MOSI", "RTC_GPIO11"]),
+        pin(12, "GPIO12", &["GPIO", "ADC2_CH1", "TOUCH12", "FSPI_CLK", "RTC_GPIO12"]),
+        pin(13, "GPIO13", &["GPIO", "ADC2_CH2", "TOUCH13", "FSPI_MISO", "RTC_GPIO13"]),
+        pin(14, "GPIO14", &["GPIO", "ADC2_CH3", "TOUCH14", "RTC_GPIO14"]),
+        pin(15, "GPIO15", &["GPIO", "ADC2_CH4", "RTC_GPIO15"]),
+        pin(16, "GPIO16", &["GPIO", "ADC2_CH5", "RTC_GPIO16"]),
+        pin(17, "GPIO17", &["GPIO", "ADC2_CH6", "UART2_TX", "RTC_GPIO17"]),
+        pin(18, "GPIO18", &["GPIO", "ADC2_CH7", "UART2_RX", "RTC_GPIO18"]),
+        warn_pin(19, "GPIO19", &["GPIO", "ADC2_CH8", "USB_D-", "RTC_GPIO19"], "Native USB D- pin. Using as GPIO disables USB Serial/JTAG."),
+        warn_pin(20, "GPIO20", &["GPIO", "ADC2_CH9", "USB_D+", "RTC_GPIO20"], "Native USB D+ pin. Using as GPIO disables USB Serial/JTAG."),
+        pin(21, "GPIO21", &["GPIO", "RTC_GPIO21"]),
+        warn_pin(33, "GPIO33", &["GPIO", "SPIIO4"], psram_warn),
+        warn_pin(34, "GPIO34", &["GPIO", "SPIIO5"], psram_warn),
+        warn_pin(35, "GPIO35", &["GPIO", "SPIIO6"], psram_warn),
+        warn_pin(36, "GPIO36", &["GPIO", "SPIIO7"], psram_warn),
+        warn_pin(37, "GPIO37", &["GPIO", "SPIDQS"], psram_warn),
+        pin(38, "GPIO38", &["GPIO"]),
+        pin(39, "GPIO39", &["GPIO", "MTCK"]),
+        pin(40, "GPIO40", &["GPIO", "MTDO"]),
+        pin(41, "GPIO41", &["GPIO", "MTDI"]),
+        pin(42, "GPIO42", &["GPIO", "MTMS"]),
+        warn_pin(43, "GPIO43", &["GPIO", "UART0_TX"], "Default UART0 TX console pin."),
+        warn_pin(44, "GPIO44", &["GPIO", "UART0_RX"], "Default UART0 RX console pin."),
+        strap_pin(45, "GPIO45", &["GPIO"], "Strapping pin: Selects VDD_SPI flash voltage (3.3V vs 1.8V)."),
+        strap_pin(46, "GPIO46", &["GPIO"], "Strapping pin: Controls boot mode and ROM print output."),
+        pin(47, "GPIO47", &["GPIO"]),
+        pin(48, "GPIO48", &["GPIO", "RGB_LED"]),
+    ];
+
+    TargetDefinition {
+        id: "esp32s3".into(),
+        name: "ESP32-S3-DevKitC-1".into(),
+        family: "ESP32".into(),
+        vendor: "Espressif Systems".into(),
+        architecture: "Xtensa LX7 Dual-Core 240MHz".into(),
+        default_baud_rate: 115200,
+        supported_flash_modes: vec!["dio".into(), "qio".into(), "dout".into(), "qout".into()],
+        supported_flash_frequencies: vec!["40m".into(), "80m".into()],
+        pins,
+        supported_capabilities: vec![
+            "gpio".into(),
+            "adc".into(),
+            "pwm".into(),
+            "i2c".into(),
+            "spi".into(),
+            "uart_rs232".into(),
+            "rs485_modbus".into(),
+            "can_bus".into(),
+            "wifi".into(),
+            "bluetooth_ble".into(),
+            "mqtt".into(),
+            "usb_native".into(),
+            "rtos_freertos".into(),
+        ],
+    }
+}

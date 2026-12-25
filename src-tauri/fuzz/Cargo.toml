@@ -1,0 +1,46 @@
+[package]
+name = "embedded-studio-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = "1.0"
+
+[dependencies.embedded-studio]
+path = ".."
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "fuzz_flow_binary"
+path = "fuzz_targets/fuzz_flow_binary.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_flow_graph_validator"
+path = "fuzz_targets/fuzz_flow_graph_validator.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_audit_event"
+path = "fuzz_targets/fuzz_audit_event.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_cli_and_paths"
+path = "fuzz_targets/fuzz_cli_and_paths.rs"
+test = false
+doc = false
+bench = false

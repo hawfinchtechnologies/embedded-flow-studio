@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a defect in Embedded Flow Studio desktop app, firmware generation, or CLI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Embedded Flow Studio Version
+      placeholder: "0.9.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux (.deb)
+        - Linux (.rpm)
+        - Windows (.msi)
+        - Built from source
+    validations:
+      required: true
+  - type: dropdown
+    id: board
+    attributes:
+      label: Target Board
+      options:
+        - ESP32-WROOM-32 (esp32)
+        - ESP32-S3 (esp32s3)
+        - ESP32-C3 (esp32c3)
+        - ESP32-C6 (esp32c6)
+        - ESP8266 (esp8266)
+        - Raspberry Pi Pico (rp2040)
+        - STM32F401 BlackPill (stm32f401)
+        - Not board-specific
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open Embedded Flow Studio
+        2. Add block ...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Validation / Serial / CLI Logs
+      render: text

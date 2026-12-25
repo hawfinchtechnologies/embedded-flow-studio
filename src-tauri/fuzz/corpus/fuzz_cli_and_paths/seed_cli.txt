@@ -1,0 +1,7 @@
+--flow
+/tmp/sample.eflow
+--target
+esp32
+--validate-only
+--output-format
+json

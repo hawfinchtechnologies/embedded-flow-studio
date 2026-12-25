@@ -1,0 +1,247 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and verify release artifacts without publishing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: "1.90.0"
+  NODE_VERSION: "22"
+
+jobs:
+  preflight-tag:
+    name: Verify Release Tag & Manifest Versions
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: check
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          version = open("VERSION", encoding="utf-8").read().strip()
+          ref = os.environ.get("GITHUB_REF", "")
+          if ref.startswith("refs/tags/v"):
+              tag_ver = ref.removeprefix("refs/tags/v")
+              if tag_ver != version:
+                  sys.exit(f"Tag version {tag_ver} != VERSION {version}")
+          pkg = json.load(open("package.json", encoding="utf-8"))["version"]
+          tauri = json.load(open("src-tauri/tauri.conf.json", encoding="utf-8"))["version"]
+          cargo = re.search(r'(?m)^version = "([^"]+)"', open("src-tauri/Cargo.toml", encoding="utf-8").read()).group(1)
+          for name, val in [("package.json", pkg), ("tauri.conf.json", tauri), ("Cargo.toml", cargo)]:
+              if val != version:
+                  sys.exit(f"{name} version {val} != VERSION {version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={version}\n")
+          print(f"All manifests verified at version {version}")
+          PY
+
+  build-linux:
+    name: Build Linux (.deb, .rpm)
+    runs-on: ubuntu-22.04
+    needs: [preflight-tag]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libudev-dev librsvg2-dev libssl-dev build-essential rpm file
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+      - name: Clean stale bundles
+        run: rm -rf src-tauri/target/release/bundle dist/release
+      - name: Install npm dependencies and generate license audit
+        run: |
+          npm ci
+          python3 -B tools/generate_license_audit.py
+      - name: Build signed Linux bundles
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --bundles deb,rpm
+      - name: Verify bundled license files inside .deb and .rpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEB=$(find src-tauri/target/release/bundle/deb -name '*.deb' | head -n1)
+          RPM=$(find src-tauri/target/release/bundle/rpm -name '*.rpm' | head -n1)
+          test -n "$DEB" && test -n "$RPM"
+          DEB_LIST=$(dpkg-deb -c "$DEB")
+          RPM_LIST=$(rpm -qlp "$RPM")
+          echo "--- Legal files in $DEB ---"
+          echo "$DEB_LIST" | grep -E 'LICENSE|NOTICE|copyright' || true
+          echo "--- Legal files in $RPM ---"
+          echo "$RPM_LIST" | grep -E 'LICENSE|NOTICE' || true
+          missing=0
+          for req in LICENSE NOTICE THIRD_PARTY_NOTICES.md; do
+            echo "$DEB_LIST" | grep -q "/${req}\$" || { echo "Missing ${req} in ${DEB}" >&2; missing=1; }
+            echo "$RPM_LIST" | grep -q "/${req}\$" || { echo "Missing ${req} in ${RPM}" >&2; missing=1; }
+          done
+          exit "$missing"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-bundles
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/deb/*.sig
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/rpm/*.sig
+            src-tauri/target/release/embedded-studio
+
+  build-windows:
+    name: Build Windows (.msi)
+    runs-on: windows-latest
+    needs: [preflight-tag]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+      - name: Clean stale bundles
+        shell: pwsh
+        run: |
+          if (Test-Path "src-tauri/target/release/bundle") { Remove-Item -Recurse -Force "src-tauri/target/release/bundle" }
+          if (Test-Path "dist/release") { Remove-Item -Recurse -Force "dist/release" }
+      - name: Fetch Windows Tauri tools
+        shell: pwsh
+        run: ./tools/fetch_windows_tauri_tools.ps1
+      - name: Install npm dependencies and generate license audit
+        run: |
+          npm ci
+          python -B tools/generate_license_audit.py
+      - name: Build signed Windows MSI bundle
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --bundles msi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-bundles
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/msi/*.sig
+            src-tauri/target/release/embedded-studio.exe
+
+  pentest-cli-verify:
+    name: CLI Security Verification
+    runs-on: ubuntu-22.04
+    needs: [build-linux]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Linux runtime libraries for headless CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 libgtk-3-0 libudev1 librsvg2-2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: linux-bundles
+          path: artifacts/linux
+      - run: |
+          BIN="$(find artifacts/linux -type f -name embedded-studio | head -n1)"
+          test -n "$BIN" || { echo 'binary not found' >&2; find artifacts/linux; exit 1; }
+          chmod +x "$BIN"
+          python3 -B tools/verify_cli_security.py --bin "$BIN" --json-out pentest-cli-security-report.json
+
+  pentest-binary-linux:
+    name: Linux Binary Hardening Check
+    runs-on: ubuntu-22.04
+    needs: [build-linux]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: linux-bundles
+          path: artifacts/linux
+      - run: |
+          BIN="$(find artifacts/linux -type f -name embedded-studio | head -n1)"
+          test -n "$BIN" || { echo 'Linux binary not found' >&2; find artifacts/linux; exit 1; }
+          python3 -B tools/verify_binary_hardening.py --elf "$BIN" --json-out pentest-binary-linux-report.json
+
+  pentest-binary-windows:
+    name: Windows Binary Hardening Check
+    runs-on: ubuntu-22.04
+    needs: [build-windows]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: windows-bundles
+          path: artifacts/windows
+      - run: |
+          BIN="$(find artifacts/windows -type f -name embedded-studio.exe | head -n1)"
+          test -n "$BIN" || { echo 'Windows binary not found' >&2; find artifacts/windows; exit 1; }
+          python3 -B tools/verify_binary_hardening.py --pe "$BIN" --json-out pentest-binary-windows-report.json
+
+  publish-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-22.04
+    if: ${{ !inputs.dry_run }}
+    needs: [preflight-tag, build-linux, build-windows, pentest-cli-verify, pentest-binary-linux, pentest-binary-windows]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: linux-bundles
+          path: artifacts/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: windows-bundles
+          path: artifacts/windows
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Stage release artifacts and generate OTA manifest
+        run: |
+          mkdir -p staging/deb staging/rpm staging/msi
+          find artifacts/linux -type f \( -name '*.deb' -o -name '*.deb.sig' \) -exec cp {} staging/deb/ \;
+          find artifacts/linux -type f \( -name '*.rpm' -o -name '*.rpm.sig' \) -exec cp {} staging/rpm/ \;
+          find artifacts/windows -type f \( -name '*.msi' -o -name '*.msi.sig' \) -exec cp {} staging/msi/ \;
+          python3 -B tools/generate_license_audit.py
+          python3 -B tools/generate_downloads_page.py \
+            --bundle-dir staging \
+            --out-dir dist/release \
+            --ota-manifest-out dist/release/latest.json \
+            --repo-slug "${{ github.repository }}" \
+            --flat-ota-urls \
+            --require-bundles \
+            --require-signatures
+          if [ -f docs/assets/Embedded-Flow-Studio-User-Manual.pdf ]; then
+            cp docs/assets/Embedded-Flow-Studio-User-Manual.pdf dist/release/
+          fi
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ needs.preflight-tag.outputs.version }}"
+          gh release create "$TAG" dist/release/* \
+            --title "Embedded Flow Studio ${TAG}" \
+            --notes-file docs/release-notes.md \
+            --verify-tag

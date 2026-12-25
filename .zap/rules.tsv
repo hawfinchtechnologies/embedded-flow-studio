@@ -1,0 +1,45 @@
+# OWASP ZAP WebView Baseline Rule Thresholds for Embedded Flow Studio (127.0.0.1 CI target)
+# Format: <rule_id>\t<IGNORE|WARN|FAIL>\t<rationale>
+
+# High / Critical vulnerability classes — fail CI immediately
+# Note: tools/check_zap_report.py ALSO fails closed on ANY alert with riskcode >= 3 regardless of this file.
+0	FAIL	Directory Browsing
+6	FAIL	Path Traversal
+7	FAIL	Remote File Inclusion
+10045	FAIL	Source Code Disclosure - /WEB-INF folder
+10098	FAIL	Cross-Domain Misconfiguration (CORS)
+20019	FAIL	External Redirect (Open Redirect)
+40003	FAIL	CRLF Injection
+40009	FAIL	Server Side Include
+40012	FAIL	Cross Site Scripting (Reflected)
+40014	FAIL	Cross Site Scripting (Persistent)
+40018	FAIL	SQL Injection
+40019	FAIL	SQL Injection - MySQL
+40021	FAIL	SQL Injection - Oracle
+40022	FAIL	SQL Injection - PostgreSQL
+40024	FAIL	SQL Injection - SQLite
+40027	FAIL	SQL Injection - MsSQL
+40034	FAIL	.env Information Leak
+40040	FAIL	CORS Header Misconfiguration
+40046	FAIL	Server Side Request Forgery
+90019	FAIL	Server Side Code Injection
+90020	FAIL	Remote OS Command Injection
+90021	FAIL	XPath Injection
+90022	FAIL	Application Error Disclosure
+90023	FAIL	XML External Entity Attack
+90035	FAIL	Server Side Template Injection
+90036	FAIL	Server Side Template Injection (Blind)
+
+# Mandatory defensive response headers — fail CI if regressed
+10020	FAIL	Missing Anti-clickjacking Header (X-Frame-Options)
+10021	FAIL	X-Content-Type-Options Header Missing
+10038	FAIL	Content Security Policy (CSP) Header Not Set
+
+# Documented informational / local-HTTP benign rules
+10027	WARN	Information Disclosure - Suspicious Comments (audit manually)
+10035	IGNORE	Strict-Transport-Security Header Not Set (local loopback 127.0.0.1 HTTP target)
+10049	WARN	Non-Storable / Storable and Cacheable Content (static desktop assets)
+10055	WARN	CSP Wildcard / style-src unsafe-inline informational findings (audited by verify_webview_security.py)
+10096	IGNORE	Timestamp Disclosure (benign build/asset timestamps)
+100000	IGNORE	A Client Error response code was returned by the server (expected on invalid/traversal probes)
+100001	WARN	Unexpected Content-Type was returned (plain-text error rejections on invalid input)

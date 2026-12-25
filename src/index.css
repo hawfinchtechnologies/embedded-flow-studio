@@ -1,0 +1,174 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+html.dark,
+:root.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --apple-bg: 12 14 18;
+  --apple-surface: 18 21 28;
+  --apple-card: 23 27 36;
+  --apple-card-hover: 31 36 48;
+  --apple-elevated: 28 33 44;
+  --apple-border: rgba(255, 255, 255, 0.085);
+  --apple-border-subtle: rgba(255, 255, 255, 0.05);
+  --apple-border-strong: rgba(255, 255, 255, 0.16);
+  --apple-text: 241 244 249;
+  --apple-muted: 140 149 166;
+  --apple-blue: 47 129 247;
+  --apple-green: 46 194 126;
+  --apple-amber: 245 166 35;
+  --apple-red: 242 85 90;
+  --apple-purple: 168 113 247;
+  --apple-teal: 56 189 248;
+  --apple-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --apple-node-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+}
+
+html.light,
+:root.light,
+[data-theme="light"] {
+  color-scheme: light;
+  --apple-bg: 243 245 248;
+  --apple-surface: 255 255 255;
+  --apple-card: 248 250 252;
+  --apple-card-hover: 238 242 247;
+  --apple-elevated: 246 248 251;
+  --apple-border: rgba(15, 23, 42, 0.10);
+  --apple-border-subtle: rgba(15, 23, 42, 0.06);
+  --apple-border-strong: rgba(15, 23, 42, 0.18);
+  --apple-text: 15 23 42;
+  --apple-muted: 91 100 117;
+  --apple-blue: 9 105 218;
+  --apple-green: 22 163 74;
+  --apple-amber: 217 119 6;
+  --apple-red: 220 38 38;
+  --apple-purple: 124 58 237;
+  --apple-teal: 2 132 199;
+  --apple-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --apple-node-shadow: 0 4px 16px rgba(15, 23, 42, 0.09);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: rgb(var(--apple-bg));
+  color: rgb(var(--apple-text));
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer components {
+  .studio-input {
+    @apply bg-apple-bg border border-apple-border rounded-lg px-2.5 py-1.5 text-xs text-apple-text placeholder:text-apple-muted/70 transition-colors focus:outline-none focus:border-apple-blue focus:ring-2 focus:ring-apple-blue/20 disabled:opacity-50;
+  }
+
+  .studio-select {
+    @apply bg-apple-bg border border-apple-border rounded-lg px-2.5 py-1.5 text-xs text-apple-text transition-colors cursor-pointer focus:outline-none focus:border-apple-blue focus:ring-2 focus:ring-apple-blue/20 disabled:opacity-50;
+  }
+
+  .studio-btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-apple-blue hover:bg-apple-blue/90 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-apple-blue/40 disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+
+  .studio-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-apple-card hover:bg-apple-cardHover border border-apple-border text-apple-text text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-apple-blue/30 disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+
+  .studio-icon-btn {
+    @apply inline-flex items-center justify-center w-7 h-7 rounded-lg bg-apple-card hover:bg-apple-cardHover border border-apple-border text-apple-muted hover:text-apple-text transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-apple-blue/30 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .studio-modal-backdrop {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6;
+  }
+
+  .studio-modal-panel {
+    @apply bg-apple-surface border border-apple-borderStrong rounded-2xl shadow-apple flex flex-col overflow-hidden text-apple-text;
+  }
+
+  .studio-modal-header {
+    @apply flex items-center justify-between gap-3 px-5 py-3.5 border-b border-apple-border bg-apple-elevated/80;
+  }
+
+  .studio-modal-footer {
+    @apply flex items-center justify-between gap-3 px-5 py-3 border-t border-apple-border bg-apple-elevated/60;
+  }
+}
+
+/* React Flow custom theme overrides */
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__edge-path {
+  stroke: rgb(var(--apple-blue)) !important;
+  stroke-width: 2px !important;
+}
+
+.react-flow__handle {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+}
+
+.react-flow__node.selected .studio-node-shell {
+  box-shadow: 0 0 0 2px rgb(var(--apple-blue) / 0.55);
+}
+
+/* Light mode fallback overrides for legacy white opacity classes */
+html.light .border-white\/10 {
+  border-color: rgba(15, 23, 42, 0.10) !important;
+}
+html.light .border-white\/5 {
+  border-color: rgba(15, 23, 42, 0.06) !important;
+}
+html.light .border-white\/15,
+html.light .border-white\/20 {
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+html.light .bg-white\/5 {
+  background-color: rgba(15, 23, 42, 0.04) !important;
+}
+html.light .bg-white\/10 {
+  background-color: rgba(15, 23, 42, 0.07) !important;
+}
+html.light .hover\:bg-white\/10:hover {
+  background-color: rgba(15, 23, 42, 0.07) !important;
+}
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--apple-muted) / 0.28);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--apple-muted) / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

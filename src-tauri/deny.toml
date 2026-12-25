@@ -1,0 +1,46 @@
+# Supply-chain and advisory policy for cargo-deny.
+# Every advisory ID listed here must match .cargo/audit.toml,
+# src-tauri/audit.toml, and docs/security/VULNERABILITY_EXCEPTIONS.md.
+
+[graph]
+all-features = false
+
+[advisories]
+version = 2
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "warn"
+ignore = [
+    { id = "RUSTSEC-2024-0370", reason = "Owner: Platform Security | proc-macro-error 1.0.4 is compile-time proc-macro only with no runtime footprint | Review: 2027-03-10" },
+    { id = "RUSTSEC-2024-0429", reason = "Owner: Platform Security | glib 0.18.5 VariantStrIter unsoundness is transitive via Tauri Linux GTK bindings and never invoked by application code | Review: 2027-03-10" },
+    { id = "RUSTSEC-2026-0543", reason = "Owner: Platform Security | chrono 0.4.45 unmaintained notice; used only for local UTC RFC3339 timestamps with no known CVE; migrate to jiff/time on next minor cycle | Review: 2027-03-10" },
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+    "0BSD",
+    "Unlicense",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+]

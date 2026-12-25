@@ -1,0 +1,86 @@
+:root {
+  --md-text-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --md-code-font: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.md-header {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: none;
+}
+
+[data-md-color-scheme="slate"] .md-header {
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.md-typeset .efs-hero {
+  text-align: center;
+  padding: 1.5rem 0 1.25rem;
+}
+
+.md-typeset .efs-hero-eyebrow {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0071e3;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .efs-hero-eyebrow {
+  color: #0a84ff;
+}
+
+.md-typeset .efs-hero h1 {
+  margin: 0 0 0.6rem;
+  font-size: 2.15rem;
+}
+
+.md-typeset .efs-hero-lead {
+  max-width: 40rem;
+  margin: 0 auto 1.25rem;
+  font-size: 0.96rem;
+  opacity: 0.85;
+}
+
+.md-typeset .efs-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.md-typeset .md-button {
+  border-radius: 980px;
+  font-weight: 500;
+  padding: 0.5rem 1.2rem;
+}
+
+.md-typeset .md-button--primary {
+  background-color: #0071e3;
+  border-color: #0071e3;
+  color: #ffffff;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  background-color: #0a84ff;
+  border-color: #0a84ff;
+}
+
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid.cards > ol > li {
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  padding: 0.65rem 0.9rem;
+}
