@@ -1,9 +1,12 @@
 <p align="center">
-  <img src="docs/assets/readme/banner.svg" alt="Embedded Flow Studio: visual firmware engineering for ESP32, ESP8266, RP2040 and STM32" width="100%">
+  <a href="https://hawfinchtechnologies.github.io/embedded-flow-studio/">
+    <img src="docs/assets/readme/banner.svg" alt="Embedded Flow Studio: visual firmware engineering for ESP32, ESP8266, RP2040 and STM32" width="100%">
+  </a>
 </p>
 
 <p align="center">
   <a href="https://github.com/hawfinchtechnologies/embedded-flow-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/hawfinchtechnologies/embedded-flow-studio?display_name=tag&sort=semver&color=38bdf8"></a>
+  <a href="https://hawfinchtechnologies.github.io/embedded-flow-studio/"><img alt="Docs" src="https://img.shields.io/badge/Docs-GitHub%20Pages-0ea5e9"></a>
   <a href="https://github.com/hawfinchtechnologies/embedded-flow-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hawfinchtechnologies/embedded-flow-studio/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache_2.0-blue.svg"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux-8b5cf6">
@@ -11,10 +14,12 @@
 </p>
 
 <p align="center">
+  <a href="https://hawfinchtechnologies.github.io/embedded-flow-studio/"><b>Product &amp; Docs</b></a> &middot;
   <a href="https://github.com/hawfinchtechnologies/embedded-flow-studio/releases/latest"><b>Download</b></a> &middot;
-  <a href="docs/GETTING_STARTED.md"><b>Getting Started</b></a> &middot;
-  <a href="docs/USER_MANUAL.md"><b>User Manual</b></a> &middot;
-  <a href="docs/tooling/headless-cli.md"><b>CLI</b></a> &middot;
+  <a href="https://hawfinchtechnologies.github.io/embedded-flow-studio/GETTING_STARTED/"><b>Getting Started</b></a> &middot;
+  <a href="https://hawfinchtechnologies.github.io/embedded-flow-studio/USER_MANUAL/"><b>User Manual</b></a> &middot;
+  <a href="https://hawfinchtechnologies.github.io/embedded-flow-studio/tooling/headless-cli/"><b>CLI</b></a> &middot;
+  <a href="https://hawfinch.in"><b>Hawfinch</b></a> &middot;
   <a href="CONTRIBUTING.md"><b>Contribute</b></a>
 </p>
 
@@ -115,13 +120,13 @@ RP2040 and STM32F401 support is **untested on hardware**. See [Project Status](#
 
 | Category | Examples | Reference |
 |---|---|---|
-| Analog and digital I/O | Digital input and output, debounce, analog input, PWM | [docs/nodes/analog-digital.md](docs/nodes/analog-digital.md) |
-| Timing and logic | Interval timers, FreeRTOS tasks, thresholds, latches, pulse counters | [docs/nodes/timing-logic.md](docs/nodes/timing-logic.md) |
-| Data transform | Filters, math scaling, JSON extract, string format, custom C++ | [docs/nodes/data-transform.md](docs/nodes/data-transform.md) |
-| Sensors and storage | I2C sensors, OLED displays, SPI SD logger | [docs/nodes/sensors-storage.md](docs/nodes/sensors-storage.md) |
-| Industrial protocols | RS485 Modbus RTU, Modbus TCP client and server, LoRa P2P | [docs/nodes/industrial-protocols.md](docs/nodes/industrial-protocols.md) |
-| Wireless and cloud | Wi-Fi, MQTT, mutual-TLS MQTT, BLE, ESP-NOW, web server, OTA | [docs/nodes/wireless-cloud.md](docs/nodes/wireless-cloud.md) |
-| System and diagnostics | Deep and light sleep, live system stats | [docs/nodes/system-diagnostics.md](docs/nodes/system-diagnostics.md) |
+| Analog and digital I/O | Digital input and output, debounce, analog input, PWM | [Analog & Digital I/O](https://hawfinchtechnologies.github.io/embedded-flow-studio/nodes/analog-digital/) |
+| Timing and logic | Interval timers, FreeRTOS tasks, thresholds, latches, pulse counters | [Timing & Logic](https://hawfinchtechnologies.github.io/embedded-flow-studio/nodes/timing-logic/) |
+| Data transform | Filters, math scaling, JSON extract, string format, custom C++ | [Data Transformation](https://hawfinchtechnologies.github.io/embedded-flow-studio/nodes/data-transform/) |
+| Sensors and storage | I2C sensors, OLED displays, SPI SD logger | [Sensors & Storage](https://hawfinchtechnologies.github.io/embedded-flow-studio/nodes/sensors-storage/) |
+| Industrial protocols | RS485 Modbus RTU, Modbus TCP client and server, LoRa P2P | [Industrial Protocols](https://hawfinchtechnologies.github.io/embedded-flow-studio/nodes/industrial-protocols/) |
+| Wireless and cloud | Wi-Fi, MQTT, mutual-TLS MQTT, BLE, ESP-NOW, web server, OTA | [Wireless & Cloud](https://hawfinchtechnologies.github.io/embedded-flow-studio/nodes/wireless-cloud/) |
+| System and diagnostics | Deep and light sleep, live system stats | [System & Diagnostics](https://hawfinchtechnologies.github.io/embedded-flow-studio/nodes/system-diagnostics/) |
 
 > BLE and FreeRTOS task blocks are ESP32-family only. They show a compatibility badge on ESP8266.
 
@@ -130,7 +135,7 @@ RP2040 and STM32F401 support is **untested on hardware**. See [Project Status](#
 ## Quick Start
 
 1. **Install Embedded Flow Studio:** Download the latest signed **Windows (`.msi`)** or **Linux (`.deb`, `.rpm`)** installer from [GitHub Releases](https://github.com/hawfinchtechnologies/embedded-flow-studio/releases/latest).
-2. **Install `arduino-cli`:** Follow the one-minute setup in the [Getting Started Guide](docs/GETTING_STARTED.md). Missing `esp32:esp32` and `esp8266:esp8266` board cores install automatically on first flash.
+2. **Install `arduino-cli`:** Follow the one-minute setup in the [Getting Started Guide](https://hawfinchtechnologies.github.io/embedded-flow-studio/GETTING_STARTED/). Missing `esp32:esp32` and `esp8266:esp8266` board cores install automatically on first flash.
 3. **Connect & Deploy:** Plug your board in over USB (native USB CDC or CP2102/CH340/CH343 bridge), select your target board in the toolbar, click **Simulate** to test logic, and click **Flash** to deploy.
 
 ```bash
@@ -157,15 +162,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for verification checks, repository conve
 
 ## Documentation
 
+- **[Product Overview & Documentation Portal](https://hawfinchtechnologies.github.io/embedded-flow-studio/):** Interactive product overview, full searchable documentation, and quick-start links.
 - **[Downloads & SHA-256 Checksums](https://hawfinchtechnologies.github.io/embedded-flow-studio/downloads/):** Latest Windows and Linux installers, release manifests, and third-party license notices.
-- **[Getting Started Guide](docs/GETTING_STARTED.md):** Toolchain setup, automatic board core installation, native USB configuration, and a 5-minute sensor-to-cloud tutorial.
-- **[User Manual](docs/USER_MANUAL.md):** Complete nine-chapter illustrated manual (also available as a printable PDF).
-- **[ESP32 Hardware Reference](docs/HARDWARE_REFERENCE_ESP32.md):** Pin safety matrix, strapping pins, ADC1/ADC2 rules, and LEDC limits for ESP32-WROOM-32.
-- **[ESP32-S3 / C3 / C6 Hardware Reference](docs/HARDWARE_REFERENCE_ESP32_FAMILY.md):** Native USB CDC setup, flash/PSRAM pin guards, single-core vs. dual-core tasks, `Serial1`/`Serial2`, Wi-Fi 6, BLE 5, and IEEE 802.15.4 notes.
-- **[ESP8266 Hardware Reference](docs/HARDWARE_REFERENCE_ESP8266.md):** NodeMCU / Wemos D1 Mini `D0–D8` pin map, `A0` 10-bit ADC divider rules, fixed HSPI, SoftwareSerial, BearSSL TLS, and `74880` boot log tips.
-- **[Headless Studio CLI](docs/tooling/headless-cli.md):** Complete flag reference, target IDs, and exit codes for automated pipelines.
-- **[Security & Encrypted Projects](docs/EMBEDDED_SECRETS_AND_SECURITY.md):** Credential protection, encrypted `.eflow` storage, and signed audit journals.
-- **[Release Notes](docs/release-notes.md):** Customer-facing summary of every release.
+- **[Getting Started Guide](https://hawfinchtechnologies.github.io/embedded-flow-studio/GETTING_STARTED/):** Toolchain setup, automatic board core installation, native USB configuration, and a 5-minute sensor-to-cloud tutorial.
+- **[User Manual](https://hawfinchtechnologies.github.io/embedded-flow-studio/USER_MANUAL/):** Complete nine-chapter illustrated manual (also available as a printable PDF).
+- **[ESP32 Hardware Reference](https://hawfinchtechnologies.github.io/embedded-flow-studio/HARDWARE_REFERENCE_ESP32/):** Pin safety matrix, strapping pins, ADC1/ADC2 rules, and LEDC limits for ESP32-WROOM-32.
+- **[ESP32-S3 / C3 / C6 Hardware Reference](https://hawfinchtechnologies.github.io/embedded-flow-studio/HARDWARE_REFERENCE_ESP32_FAMILY/):** Native USB CDC setup, flash/PSRAM pin guards, single-core vs. dual-core tasks, `Serial1`/`Serial2`, Wi-Fi 6, BLE 5, and IEEE 802.15.4 notes.
+- **[ESP8266 Hardware Reference](https://hawfinchtechnologies.github.io/embedded-flow-studio/HARDWARE_REFERENCE_ESP8266/):** NodeMCU / Wemos D1 Mini `D0–D8` pin map, `A0` 10-bit ADC divider rules, fixed HSPI, SoftwareSerial, BearSSL TLS, and `74880` boot log tips.
+- **[Headless Studio CLI](https://hawfinchtechnologies.github.io/embedded-flow-studio/tooling/headless-cli/):** Complete flag reference, target IDs, and exit codes for automated pipelines.
+- **[Security & Encrypted Projects](https://hawfinchtechnologies.github.io/embedded-flow-studio/EMBEDDED_SECRETS_AND_SECURITY/):** Credential protection, encrypted `.eflow` storage, and signed audit journals.
+- **[Release Notes](https://hawfinchtechnologies.github.io/embedded-flow-studio/release-notes/):** Customer-facing summary of every release.
 
 ---
 
@@ -222,4 +228,4 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE
 
 Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and trademark notices and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party component licenses.
 
-*Copyright &copy; 2026 Hawfinch Technologies Private Limited.*
+*Built by [Hawfinch Technologies Private Limited](https://hawfinch.in) &middot; Copyright &copy; 2026.*
