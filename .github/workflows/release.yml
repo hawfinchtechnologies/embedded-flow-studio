@@ -233,6 +233,7 @@ jobs:
             --flat-ota-urls \
             --require-bundles \
             --require-signatures
+          rm -f dist/release/THIRD_PARTY_LICENSES.html
           if [ -f docs/assets/Embedded-Flow-Studio-User-Manual.pdf ]; then
             cp docs/assets/Embedded-Flow-Studio-User-Manual.pdf dist/release/
           fi
