@@ -213,7 +213,7 @@ export function generateEsp8266MqttTlsSection(
       `  tlsClient_${cleanId}.setTrustAnchors(&caCertList_${cleanId});`
     );
     if (hasMutualTls) {
-      setup.push(`  tlsClient_${cleanId}.setClientCert(&clientCertList_${cleanId}, &clientPrivKey_${cleanId});`);
+      setup.push(`  tlsClient_${cleanId}.setClientRSACert(&clientCertList_${cleanId}, &clientPrivKey_${cleanId});`);
     }
     if (obfuscate) {
       setup.push(
