@@ -115,6 +115,24 @@ describe("Generic Arduino targets (rp2040, stm32f401)", () => {
     }
   });
 
+  it("rotates stm32f401 SD logs via SD.remove without SD.rename", () => {
+    const code = generateFirmware({
+      targetId: "stm32f401",
+      nodes: [{ id: "sd1", type: "spi_device", position: { x: 0, y: 0 }, data: { sdFileName: "/log.txt" } }],
+      edges: [],
+    }).sourceCode;
+    expect(code).toContain('SD.remove("/log.txt");');
+    expect(code).not.toContain("SD.rename(");
+    expect(code).not.toContain("/log.txt.old");
+
+    const rp2040Code = generateFirmware({
+      targetId: "rp2040",
+      nodes: [{ id: "sd1", type: "spi_device", position: { x: 0, y: 0 }, data: { sdFileName: "/log.txt" } }],
+      edges: [],
+    }).sourceCode;
+    expect(rp2040Code).toContain('SD.rename("/log.txt", "/log.txt.old");');
+  });
+
   it("emits #error guards for ESP-only blocks on rp2040 and stm32f401", () => {
     const espOnlyTypes = ["wifi", "mqtt_pub", "mqtt_tls", "web_server", "esp_now", "ota_update", "modbus_tcp", "ble_notify", "rtos_task", "deep_sleep"];
     for (const tid of GENERIC_TARGETS) {

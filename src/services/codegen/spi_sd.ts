@@ -79,6 +79,13 @@ export function generateSpiSdSection(
 
     const useLegacyWrite = profile.isEsp8266 || profile.runtimeEngine === "generic_arduino";
     const appendMode = useLegacyWrite ? "FILE_WRITE" : "FILE_APPEND";
+    const rotateLines =
+      profile.id === "stm32f401"
+        ? [`      SD.remove("${safeFileName}");`]
+        : [
+            ...(useLegacyWrite ? [`      if (SD.exists("${safeFileName}.old")) { SD.remove("${safeFileName}.old"); }`] : []),
+            `      SD.rename("${safeFileName}", "${safeFileName}.old");`,
+          ];
     functions.push(
       `void cacheSdData_${cleanId}(const char* payload) {`,
       `  if (!payload) return;`,
@@ -97,8 +104,7 @@ export function generateSpiSdSection(
       `  if (f) {`,
       `    if (f.size() >= ${maxSizeKb}UL * 1024UL) {`,
       `      f.close();`,
-      ...(useLegacyWrite ? [`      if (SD.exists("${safeFileName}.old")) { SD.remove("${safeFileName}.old"); }`] : []),
-      `      SD.rename("${safeFileName}", "${safeFileName}.old");`,
+      ...rotateLines,
       `      f = SD.open("${safeFileName}", FILE_WRITE);`,
       `    }`,
       `    if (f) {`,
