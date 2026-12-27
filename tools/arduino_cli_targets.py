@@ -133,7 +133,7 @@ EXTERNAL_HEADER_TO_LIB: dict[str, str] = {
     "Adafruit_MPU6050.h": "Adafruit MPU6050",
     "Adafruit_Sensor.h": "Adafruit Unified Sensor",
     "Adafruit_INA219.h": "Adafruit INA219",
-    "Adafruit_VL53L0X.h": "Adafruit VL53L0X",
+    "Adafruit_VL53L0X.h": "Adafruit_VL53L0X",
     "Adafruit_GFX.h": "Adafruit GFX Library",
     "Adafruit_SSD1306.h": "Adafruit SSD1306",
     "ModbusMaster.h": "ModbusMaster",

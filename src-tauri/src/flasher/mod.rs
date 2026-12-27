@@ -45,7 +45,7 @@ const REQUIRED_LIBRARY_HEADERS: &[(&str, &str)] = &[
     ("<Adafruit_SHT31.h>", "Adafruit SHT31 Library"),
     ("<Adafruit_MPU6050.h>", "Adafruit MPU6050"),
     ("<Adafruit_INA219.h>", "Adafruit INA219"),
-    ("<Adafruit_VL53L0X.h>", "Adafruit VL53L0X"),
+    ("<Adafruit_VL53L0X.h>", "Adafruit_VL53L0X"),
     ("<ModbusMaster.h>", "ModbusMaster"),
     ("<LoRa.h>", "LoRa"),
 ];

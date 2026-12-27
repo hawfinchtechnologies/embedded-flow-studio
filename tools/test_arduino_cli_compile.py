@@ -94,6 +94,24 @@ class TestArduinoCliTargets(unittest.TestCase):
         self.assertEqual(lib_cmd[:3], ["arduino-cli", "lib", "install"])
         self.assertIn("esp32:esp32:esp32s3:CDCOnBoot=cdc", comp_cmd)
 
+    def test_external_header_lib_parity_with_rust_flasher(self) -> None:
+        rust_src = (REPO_ROOT / "src-tauri/src/flasher/mod.rs").read_text(encoding="utf-8")
+        pair_re = re.compile(r'\("<([^>]+)>",\s*"([^"]+)"\)')
+        flasher_libs = dict(pair_re.findall(rust_src))
+        self.assertTrue(flasher_libs, "Expected REQUIRED_LIBRARY_HEADERS entries in flasher/mod.rs")
+        for header, pinned_lib in targets.EXTERNAL_HEADER_TO_LIB.items():
+            lib_name = pinned_lib.split("@", 1)[0]
+            self.assertIn(header, flasher_libs, f"Header <{header}> missing in flasher/mod.rs")
+            self.assertEqual(
+                flasher_libs[header],
+                lib_name,
+                f"Library mismatch for <{header}>: CI='{lib_name}' vs flasher='{flasher_libs[header]}'",
+            )
+        self.assertEqual(targets.EXTERNAL_HEADER_TO_LIB["Adafruit_VL53L0X.h"], "Adafruit_VL53L0X")
+        self.assertEqual(flasher_libs["Adafruit_VL53L0X.h"], "Adafruit_VL53L0X")
+        self.assertNotIn("Adafruit VL53L0X", targets.EXTERNAL_HEADER_TO_LIB.values())
+        self.assertNotIn("Adafruit VL53L0X", flasher_libs.values())
+
 
 class TestArduinoCliRunner(unittest.TestCase):
     def test_parse_memory_stats_and_markdown_summary(self) -> None:
