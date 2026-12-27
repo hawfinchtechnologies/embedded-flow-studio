@@ -49,10 +49,21 @@ export function generateProtocolSection(
   if (i2cNodes.length > 0 || oledNodes.length > 0) {
     const sda = i2cNodes[0]?.data.i2cSda ?? oledNodes[0]?.data.i2cSda ?? profile.defaultPins.i2cSda;
     const scl = i2cNodes[0]?.data.i2cScl ?? oledNodes[0]?.data.i2cScl ?? profile.defaultPins.i2cScl;
-    setup.push(
-      `  // Initialize Hardware I2C Wire Bus (SDA=${sda}, SCL=${scl})`,
-      `  Wire.begin(${sda}, ${scl});`
-    );
+    if (profile.runtimeEngine === "generic_arduino") {
+      setup.push(
+        `  // Initialize Hardware I2C Wire Bus (SDA=${sda}, SCL=${scl})`,
+        `#if defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_STM32)`,
+        `  Wire.setSDA(${sda});`,
+        `  Wire.setSCL(${scl});`,
+        `#endif`,
+        `  Wire.begin();`
+      );
+    } else {
+      setup.push(
+        `  // Initialize Hardware I2C Wire Bus (SDA=${sda}, SCL=${scl})`,
+        `  Wire.begin(${sda}, ${scl});`
+      );
+    }
   }
 
   setup.push(

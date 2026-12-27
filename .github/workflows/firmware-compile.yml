@@ -1,0 +1,154 @@
+name: Firmware Compile (arduino-cli)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/services/codegen/**"
+      - "src/components/templates/**"
+      - "src-tauri/src/targets/**"
+      - "src-tauri/src/flasher/**"
+      - "tools/arduino_cli_targets.py"
+      - "tools/arduino_sketch_cases.py"
+      - "tools/verify_arduino_cli_compile.py"
+      - "tools/test_arduino_cli_compile.py"
+      - ".github/workflows/firmware-compile.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/services/codegen/**"
+      - "src/components/templates/**"
+      - "src/components/nodes/subflowUtils.ts"
+      - "src-tauri/src/targets/**"
+      - "src-tauri/src/flasher/**"
+      - "tools/arduino_cli_targets.py"
+      - "tools/arduino_sketch_cases.py"
+      - "tools/verify_arduino_cli_compile.py"
+      - "tools/test_arduino_cli_compile.py"
+      - ".github/workflows/firmware-compile.yml"
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "Sketch compilation tier (core, single, pairwise, all)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - core
+          - single
+          - pairwise
+          - all
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  ARDUINO_CLI_VERSION: "1.6.1"
+  ARDUINO_CLI_SHA256: "dfc19ec8da960ac5ab8b527a8964ce1ba9252b29bf025971c496efc3294f24c4"
+  ARDUINO_JSON_PIN: "ArduinoJson@6.21.5"
+
+jobs:
+  firmware-compile:
+    name: Firmware Compile (${{ matrix.family }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: esp32
+            core_id: "esp32:esp32"
+            core_version: "3.3.13"
+            index_url: "https://espressif.github.io/arduino-esp32/package_esp32_index.json"
+            install_net_libs: "true"
+          - family: esp8266
+            core_id: "esp8266:esp8266"
+            core_version: "3.1.2"
+            index_url: "https://arduino.esp8266.com/stable/package_esp8266com_index.json"
+            install_net_libs: "true"
+          - family: rp2040
+            core_id: "rp2040:rp2040"
+            core_version: "6.5.0"
+            index_url: "https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json"
+            install_net_libs: "false"
+          - family: stm32
+            core_id: "STMicroelectronics:stm32"
+            core_version: "2.12.0"
+            index_url: "https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json"
+            install_net_libs: "false"
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install pinned arduino-cli
+        run: |
+          curl -fsSL "https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSION}/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz" -o /tmp/arduino-cli.tar.gz
+          echo "${ARDUINO_CLI_SHA256}  /tmp/arduino-cli.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/arduino-cli.tar.gz -C /usr/local/bin arduino-cli
+          rm -f /tmp/arduino-cli.tar.gz
+          arduino-cli version
+
+      - name: Cache Arduino cores and libraries
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-cli-${{ runner.os }}-${{ matrix.family }}-${{ matrix.core_version }}-${{ env.ARDUINO_CLI_VERSION }}-${{ env.ARDUINO_JSON_PIN }}
+          restore-keys: |
+            arduino-cli-${{ runner.os }}-${{ matrix.family }}-${{ matrix.core_version }}-
+
+      - name: Install board core and libraries
+        run: |
+          arduino-cli core update-index --additional-urls "${{ matrix.index_url }}"
+          arduino-cli core install "${{ matrix.core_id }}@${{ matrix.core_version }}" --additional-urls "${{ matrix.index_url }}"
+          python3 - <<'PY'
+          import subprocess, sys
+          sys.path.insert(0, "tools")
+          from arduino_cli_targets import build_lib_install_cmd, required_libs_for_family
+          libs = required_libs_for_family("${{ matrix.family }}")
+          cmd = build_lib_install_cmd("arduino-cli", libs)
+          res = subprocess.run(cmd, check=False)
+          sys.exit(res.returncode)
+          PY
+
+      - name: Run offline unit tests
+        run: python3 -B -m unittest -v tools/test_arduino_cli_compile.py
+
+      - name: Compile exported sketches (${{ matrix.family }})
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            TIER="all"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.tier }}" ]; then
+            TIER="${{ github.event.inputs.tier }}"
+          else
+            TIER="core"
+          fi
+          echo "Running firmware compile verification for family=${{ matrix.family }} tier=${TIER}"
+          python3 -B tools/verify_arduino_cli_compile.py \
+            --family "${{ matrix.family }}" \
+            --tier "${TIER}" \
+            --report-json "firmware-compile-${{ matrix.family }}.json" \
+            --summary-md "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload compile report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firmware-compile-${{ matrix.family }}
+          path: firmware-compile-${{ matrix.family }}.json

@@ -26,8 +26,12 @@ export function generateTimerSection(
   }
 
   const profile = profileInput ?? getTargetProfile("esp32");
-  if (profile.isEsp8266) {
-    globals.push("// --- ESP8266 Non-Blocking Software Timers (millis) ---");
+  if (profile.isEsp8266 || !profile.hasRtos) {
+    globals.push(
+      profile.isEsp8266
+        ? "// --- ESP8266 Non-Blocking Software Timers (millis) ---"
+        : "// --- Non-Blocking Software Timers (millis) ---"
+    );
     for (const node of timerNodes) {
       const cleanId = sanitizeTimerId(node.id);
       const intervalMs =

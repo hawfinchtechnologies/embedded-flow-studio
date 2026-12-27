@@ -1,6 +1,10 @@
+import { GENERIC_TARGET_PROFILES } from "./generic_targets";
+
 export type SupportedEspTargetId = "esp32" | "esp32s3" | "esp32c3" | "esp32c6" | "esp8266";
-export type RuntimeEngine = "esp32_arduino" | "esp8266_arduino";
-export type SleepWakeApi = "ext0" | "gpio_wakeup" | "gpio16_rst";
+export type SupportedGenericTargetId = "rp2040" | "stm32f401";
+export type SupportedTargetId = SupportedEspTargetId | SupportedGenericTargetId;
+export type RuntimeEngine = "esp32_arduino" | "esp8266_arduino" | "generic_arduino";
+export type SleepWakeApi = "ext0" | "gpio_wakeup" | "gpio16_rst" | "none";
 export type ModbusSerialPort = "Serial1" | "Serial2" | "SoftwareSerial";
 
 export interface TargetDefaultPins {
@@ -27,7 +31,7 @@ export interface TargetDefaultPins {
 }
 
 export interface TargetProfile {
-  id: SupportedEspTargetId;
+  id: SupportedTargetId;
   displayName: string;
   runtimeEngine: RuntimeEngine;
   isEsp8266: boolean;
@@ -59,7 +63,7 @@ export interface TargetProfile {
   wifiHeader: "<WiFi.h>" | "<ESP8266WiFi.h>";
 }
 
-export const TARGET_PROFILES: Readonly<Record<SupportedEspTargetId, TargetProfile>> = {
+export const TARGET_PROFILES: Readonly<Record<SupportedTargetId, TargetProfile>> = {
   esp32: {
     id: "esp32",
     displayName: "ESP32-WROOM-32",
@@ -265,11 +269,12 @@ export const TARGET_PROFILES: Readonly<Record<SupportedEspTargetId, TargetProfil
       "Select NodeMCU 1.0 (ESP-12E Module) from the ESP8266 board core. Avoid flash pins GPIO6-11; use A0 (Pin 17) for 10-bit ADC and bridge GPIO16 (D0) to RST for timed deep sleep.",
     wifiHeader: "<ESP8266WiFi.h>",
   },
+  ...GENERIC_TARGET_PROFILES,
 };
 
-export function resolveCodegenTarget(targetId?: string): SupportedEspTargetId {
+export function resolveCodegenTarget(targetId?: string): SupportedTargetId {
   if (targetId && Object.prototype.hasOwnProperty.call(TARGET_PROFILES, targetId)) {
-    return targetId as SupportedEspTargetId;
+    return targetId as SupportedTargetId;
   }
   return "esp32";
 }
