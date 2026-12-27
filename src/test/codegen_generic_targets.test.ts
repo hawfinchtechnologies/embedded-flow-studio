@@ -86,7 +86,17 @@ describe("Generic Arduino targets (rp2040, stm32f401)", () => {
       expect(code).toContain("Wire.begin();");
       expect(code).toContain("SPI.begin();");
       expect(code).toContain("Serial1.begin(");
+      expect(code).toContain("#if defined(HAVE_HWSERIAL1) || defined(ARDUINO_ARCH_RP2040)");
       expect(code).toContain("analogWriteResolution(");
+      expect(code).not.toContain("f.printf(");
+      expect(code).toContain("f.println(payload);");
+      for (const line of code.split("\n")) {
+        const match = line.match(/^\s*#(?:endif|else)\b(.*)$/);
+        if (match) {
+          const trailing = match[1].replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "").trim();
+          expect(trailing, `${tid} has trailing tokens after directive: ${line}`).toBe("");
+        }
+      }
       for (const forbidden of ESP_ONLY_TOKENS) {
         expect(code, `${tid} emitted ESP-only token: ${forbidden}`).not.toContain(forbidden);
       }

@@ -175,12 +175,18 @@ export function generateModbusSection(
         `  modbus_${cleanId}.postTransmission(postTransmission_${cleanId});`
       );
     } else if (profile.runtimeEngine === "generic_arduino") {
+      const serialPortNum = serialPort === "Serial1" ? 1 : 2;
       setup.push(
         `  // Initialize RS485 Modbus Master ${cleanId} on ${serialPort} @ ${baudRate} baud`,
         `  pinMode(PIN_DE_${cleanId}, OUTPUT);`,
         `  digitalWrite(PIN_DE_${cleanId}, LOW);`,
+        `#if defined(HAVE_HWSERIAL${serialPortNum}) || defined(ARDUINO_ARCH_RP2040)`,
         `  ${serialPort}.begin(${baudRate});`,
         `  modbus_${cleanId}.begin(${slaveId}, ${serialPort});`,
+        `#else`,
+        `  Serial.begin(${baudRate});`,
+        `  modbus_${cleanId}.begin(${slaveId}, Serial);`,
+        `#endif`,
         `  modbus_${cleanId}.preTransmission(preTransmission_${cleanId});`,
         `  modbus_${cleanId}.postTransmission(postTransmission_${cleanId});`
       );

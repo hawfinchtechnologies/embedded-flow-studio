@@ -170,6 +170,8 @@ def required_libs_for_family(family: str) -> list[str]:
             continue
         if lib not in seen:
             seen.append(lib)
+    if family == "stm32" and "SD" not in seen:
+        seen.append("SD")
     return seen
 
 

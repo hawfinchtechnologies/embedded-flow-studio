@@ -102,9 +102,16 @@ export function generateSpiSdSection(
       `      f = SD.open("${safeFileName}", FILE_WRITE);`,
       `    }`,
       `    if (f) {`,
-      prependTs
-        ? `      f.printf("[%lu] %s\\n", millis(), payload);`
-        : `      f.println(payload);`,
+      ...(prependTs
+        ? profile.runtimeEngine === "generic_arduino"
+          ? [
+              `      f.print("[");`,
+              `      f.print(millis());`,
+              `      f.print("] ");`,
+              `      f.println(payload);`,
+            ]
+          : [`      f.printf("[%lu] %s\\n", millis(), payload);`]
+        : [`      f.println(payload);`]),
       `      sdBytesWritten_${cleanId} += (unsigned long)strlen(payload);`,
       `      sdBytesDirty_${cleanId} = true;`,
       `      f.close();`,

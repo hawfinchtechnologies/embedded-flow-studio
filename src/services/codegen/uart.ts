@@ -94,7 +94,11 @@ export function generateUartSection(
     } else if (profile.runtimeEngine === "generic_arduino") {
       globals.push(
         `// --- Hardware UART: ${cleanId} (Serial${port}, Mode: ${uartMode.toUpperCase()}) ---`,
+        `#if defined(HAVE_HWSERIAL${port}) || defined(ARDUINO_ARCH_RP2040)`,
         `#define SerialPort_${cleanId} Serial${port}`,
+        `#else`,
+        `#define SerialPort_${cleanId} Serial`,
+        `#endif`,
         `char uartRxBuf_${cleanId}[128];`,
         `uint8_t uartRxIdx_${cleanId} = 0;`,
         `char uartLastLine_${cleanId}[128] = "";`

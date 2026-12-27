@@ -72,6 +72,7 @@ class TestArduinoCliTargets(unittest.TestCase):
         self.assertIn("ArduinoJson@6.21.5", targets.required_libs_for_family("esp32"))
         self.assertNotIn("PubSubClient", targets.required_libs_for_family("rp2040"))
         self.assertNotIn("PubSubClient", targets.required_libs_for_family("stm32"))
+        self.assertIn("SD", targets.required_libs_for_family("stm32"))
         with self.assertRaises(ValueError):
             targets.resolve_families("avr")
         with self.assertRaises(ValueError):
@@ -175,6 +176,36 @@ class TestArduinoCliRunner(unittest.TestCase):
         rp_code = [m for m in manifest if m["targetId"] == "rp2040" and m["name"] == "tpl_vibration_alarm_latch"]
         self.assertEqual(len(rp_code), 1)
         self.assertTrue(any(m["tier"] == "pairwise" for m in manifest))
+
+    def test_exported_sketches_have_clean_preprocessor_directives(self) -> None:
+        if not (REPO_ROOT / "node_modules/.bin/esbuild").is_file():
+            self.skipTest("esbuild not installed")
+        base_tmp = os.environ.get("KIROCREW_SCRATCH")
+        tmp_dir = base_tmp if base_tmp and os.path.isdir(base_tmp) else None
+        directive_re = re.compile(r"^\s*#(?:endif|else)\b(.*)$")
+        with tempfile.TemporaryDirectory(dir=tmp_dir) as tmp:
+            manifest = cases.export_sketches(
+                REPO_ROOT,
+                Path(tmp),
+                list(targets.TARGET_SPECS.keys()),
+                ["core", "single"],
+            )
+            self.assertTrue(manifest)
+            for entry in manifest:
+                ino_files = list(Path(entry["sketchDir"]).glob("*.ino"))
+                self.assertEqual(len(ino_files), 1, f"Expected 1 .ino in {entry['sketchDir']}")
+                content = ino_files[0].read_text(encoding="utf-8")
+                self.assertNotIn("#error", content, f"Unexpected #error in {ino_files[0]}")
+                for lineno, line in enumerate(content.splitlines(), start=1):
+                    match = directive_re.match(line)
+                    if match:
+                        trailing = re.sub(r"//.*$", "", match.group(1))
+                        trailing = re.sub(r"/\*.*?\*/", "", trailing).strip()
+                        self.assertEqual(
+                            trailing,
+                            "",
+                            f"Trailing tokens after preprocessor directive at {ino_files[0]}:{lineno}: {line}",
+                        )
 
 
 if __name__ == "__main__":

@@ -81,7 +81,7 @@ export function generateProcStatsLoop(
         `  if (now - lastTelemetry_${cleanId} >= ${intervalMs}UL) {`,
         `    lastTelemetry_${cleanId} = now;`
       );
-      if (metricDecls.length > 0) lines.push(`    ${metricDecls.join(" ")}`);
+      if (metricDecls.length > 0) lines.push(`    ${metricDecls.join("\n    ")}`);
       const snprintfArgs = fmtArgs.length > 0 ? `, ${fmtArgs.join(", ")}` : "";
       lines.push(
         `    char ${payloadVar}[256];`,
