@@ -214,12 +214,17 @@ class TestArduinoCliRunner(unittest.TestCase):
         for tid in ("esp32", "esp32s3", "esp32c3", "esp32c6"):
             core_by_name = {m["name"]: m for m in manifest if m["targetId"] == tid and m["tier"] == "core"}
             self.assertNotIn(f"{tid}_full_supported", core_by_name)
-            wifi_sketch = core_by_name[f"{tid}_full_wifi_industrial"]
-            ble_sketch = core_by_name[f"{tid}_full_ble_sensors"]
-            wifi_blocks = set(wifi_sketch["blocks"])
-            ble_blocks = set(ble_sketch["blocks"])
-            self.assertIn("wifi", wifi_blocks)
-            self.assertNotIn("ble_notify", wifi_blocks)
+            self.assertNotIn(f"{tid}_full_wifi_industrial", core_by_name)
+            cloud_blocks = set(core_by_name[f"{tid}_full_wifi_cloud"]["blocks"])
+            ind_blocks = set(core_by_name[f"{tid}_full_industrial_bus"]["blocks"])
+            ble_blocks = set(core_by_name[f"{tid}_full_ble_sensors"]["blocks"])
+            self.assertIn("wifi", cloud_blocks)
+            self.assertIn("mqtt_tls", cloud_blocks)
+            self.assertNotIn("ble_notify", cloud_blocks)
+            self.assertIn("modbus_tcp", ind_blocks)
+            self.assertIn("lora_p2p", ind_blocks)
+            self.assertNotIn("mqtt_tls", ind_blocks)
+            self.assertNotIn("ble_notify", ind_blocks)
             self.assertIn("ble_notify", ble_blocks)
             self.assertFalse(ble_blocks & wifi_net_blocks)
             single_blocks = {
@@ -228,11 +233,13 @@ class TestArduinoCliRunner(unittest.TestCase):
                 if m["targetId"] == tid and m["tier"] == "single"
                 for block in m["blocks"]
             }
-            self.assertEqual(wifi_blocks | ble_blocks, single_blocks)
+            self.assertEqual(cloud_blocks | ind_blocks | ble_blocks, single_blocks)
         for tid in ("esp8266", "rp2040", "stm32f401"):
             core_names = {m["name"] for m in manifest if m["targetId"] == tid and m["tier"] == "core"}
             self.assertIn(f"{tid}_full_supported", core_names)
             self.assertNotIn(f"{tid}_full_wifi_industrial", core_names)
+            self.assertNotIn(f"{tid}_full_wifi_cloud", core_names)
+            self.assertNotIn(f"{tid}_full_industrial_bus", core_names)
             self.assertNotIn(f"{tid}_full_ble_sensors", core_names)
 
     def test_exported_sketches_have_clean_preprocessor_directives(self) -> None:

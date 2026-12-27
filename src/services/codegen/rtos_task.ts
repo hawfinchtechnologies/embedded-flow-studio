@@ -102,7 +102,7 @@ export function generateRtosTaskSection(
       `    if (${cleanId}_taskEnabled) {`,
       `      unsigned long now = millis();`,
       `      (void)now;`,
-      `      ${cleanId}_tickCount++;`,
+      `      ${cleanId}_tickCount = ${cleanId}_tickCount + 1;`,
     ];
 
     if (graph) {

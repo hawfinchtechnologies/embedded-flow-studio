@@ -135,6 +135,18 @@ const WIFI_NET_TYPES = new Set([
   "modbus_tcp",
 ]);
 
+const WIFI_CLOUD_TYPES = new Set([
+  "wifi", "mqtt_pub", "mqtt_sub", "mqtt_tls", "web_server", "ota_update",
+  "esp_now", "json_extract", "string_format", "rate_limiter", "proc_stats",
+  "deep_sleep", "interval_timer", "gpio_in", "debounce", "gpio_out", "custom_code",
+]);
+
+const INDUSTRIAL_BUS_TYPES = new Set([
+  "wifi", "modbus_tcp", "modbus_rtu", "lora_p2p", "spi_device", "oled_display",
+  "i2c_sensor", "uart_node", "adc_in", "signal_filter", "math_map", "pwm_out",
+  "logic_gate", "counter", "rtos_task", "interval_timer", "gpio_in", "debounce", "gpio_out",
+]);
+
 function buildIntegrationEdges(nodes) {
   const has = (t) => nodes.some((n) => n.type === t);
   const edges = [];
@@ -170,12 +182,18 @@ if (tiersFilter.has("core")) {
     const nodes = supportedNodesFor(targetId);
     const has = (t) => nodes.some((n) => n.type === t);
     if (has("wifi") && has("ble_notify")) {
-      const wifiNodes = nodes.filter((n) => n.type !== "ble_notify");
+      const cloudNodes = nodes.filter((n) => WIFI_CLOUD_TYPES.has(n.type));
+      const industrialNodes = nodes.filter((n) => INDUSTRIAL_BUS_TYPES.has(n.type));
       const bleNodes = nodes.filter((n) => !WIFI_NET_TYPES.has(n.type));
-      writeSketch(targetId, `${targetId}_full_wifi_industrial`, "core", {
+      writeSketch(targetId, `${targetId}_full_wifi_cloud`, "core", {
         targetId,
-        nodes: wifiNodes,
-        edges: buildIntegrationEdges(wifiNodes),
+        nodes: cloudNodes,
+        edges: buildIntegrationEdges(cloudNodes),
+      });
+      writeSketch(targetId, `${targetId}_full_industrial_bus`, "core", {
+        targetId,
+        nodes: industrialNodes,
+        edges: buildIntegrationEdges(industrialNodes),
       });
       writeSketch(targetId, `${targetId}_full_ble_sensors`, "core", {
         targetId,
