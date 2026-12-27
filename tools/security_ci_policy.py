@@ -30,6 +30,7 @@ WORKFLOW_FILES = (
     ".github/workflows/release.yml",
     ".github/workflows/docs.yml",
     ".github/workflows/fuzz.yml",
+    ".github/workflows/firmware-compile.yml",
 )
 FORBIDDEN_ALLOWLIST_SAMPLES = (
     ("src/", "src/App.tsx"),

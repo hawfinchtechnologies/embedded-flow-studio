@@ -40,6 +40,8 @@ export function generateAdcSection(
     globals.push(`const int PIN_ADC_${cleanId} = ${pin};`);
     if (profile.isEsp8266) {
       setup.push(`  // ESP8266 A0 (Pin ${pin}): 10-bit SAR ADC (0-1023), no attenuation register`);
+    } else if (profile.runtimeEngine === "generic_arduino") {
+      setup.push(`  analogReadResolution(${profile.adcBits});`);
     } else {
       setup.push(`  analogSetPinAttenuation(PIN_ADC_${cleanId}, ${attenConst});`);
     }

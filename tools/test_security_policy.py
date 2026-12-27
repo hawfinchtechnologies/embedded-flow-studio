@@ -64,6 +64,7 @@ def _build_valid_repo(root: Path) -> None:
         ".github/workflows/release.yml",
         ".github/workflows/docs.yml",
         ".github/workflows/fuzz.yml",
+        ".github/workflows/firmware-compile.yml",
     ):
         _write(root, ci_rel, (REPO_ROOT / ci_rel).read_text(encoding="utf-8"))
 

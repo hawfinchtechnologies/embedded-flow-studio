@@ -29,7 +29,11 @@ export function generateSpiSdSection(
   }
 
   const profile = profileInput ?? getTargetProfile("esp32");
-  headers.push("#include <SPI.h>", "#include <SD.h>", "#include <FS.h>");
+  if (profile.runtimeEngine === "generic_arduino") {
+    headers.push("#include <SPI.h>", "#include <SD.h>");
+  } else {
+    headers.push("#include <SPI.h>", "#include <SD.h>", "#include <FS.h>");
+  }
 
   for (const node of nodes) {
     const cleanId = sanitizeSpiId(node.id);
@@ -61,7 +65,9 @@ export function generateSpiSdSection(
     setup.push(
       profile.isEsp8266
         ? `  SPI.begin(); // Fixed ESP8266 HSPI (MISO=12, MOSI=13, SCK=14)`
-        : `  SPI.begin(${clkPin}, ${misoPin}, ${mosiPin}, SPI_CS_${cleanId});`,
+        : profile.runtimeEngine === "generic_arduino"
+          ? `  SPI.begin();`
+          : `  SPI.begin(${clkPin}, ${misoPin}, ${mosiPin}, SPI_CS_${cleanId});`,
       `  if (!SD.begin(SPI_CS_${cleanId})) {`,
       `    Serial.println("[SD] Mount failed on CS pin ${csPin}!");`,
       `    sdReady_${cleanId} = false;`,
@@ -71,7 +77,15 @@ export function generateSpiSdSection(
       `  }`
     );
 
-    const appendMode = profile.isEsp8266 ? "FILE_WRITE" : "FILE_APPEND";
+    const useLegacyWrite = profile.isEsp8266 || profile.runtimeEngine === "generic_arduino";
+    const appendMode = useLegacyWrite ? "FILE_WRITE" : "FILE_APPEND";
+    const rotateLines =
+      profile.id === "stm32f401"
+        ? [`      SD.remove("${safeFileName}");`]
+        : [
+            ...(useLegacyWrite ? [`      if (SD.exists("${safeFileName}.old")) { SD.remove("${safeFileName}.old"); }`] : []),
+            `      SD.rename("${safeFileName}", "${safeFileName}.old");`,
+          ];
     functions.push(
       `void cacheSdData_${cleanId}(const char* payload) {`,
       `  if (!payload) return;`,
@@ -90,14 +104,20 @@ export function generateSpiSdSection(
       `  if (f) {`,
       `    if (f.size() >= ${maxSizeKb}UL * 1024UL) {`,
       `      f.close();`,
-      ...(profile.isEsp8266 ? [`      if (SD.exists("${safeFileName}.old")) { SD.remove("${safeFileName}.old"); }`] : []),
-      `      SD.rename("${safeFileName}", "${safeFileName}.old");`,
+      ...rotateLines,
       `      f = SD.open("${safeFileName}", FILE_WRITE);`,
       `    }`,
       `    if (f) {`,
-      prependTs
-        ? `      f.printf("[%lu] %s\\n", millis(), payload);`
-        : `      f.println(payload);`,
+      ...(prependTs
+        ? profile.runtimeEngine === "generic_arduino"
+          ? [
+              `      f.print("[");`,
+              `      f.print(millis());`,
+              `      f.print("] ");`,
+              `      f.println(payload);`,
+            ]
+          : [`      f.printf("[%lu] %s\\n", millis(), payload);`]
+        : [`      f.println(payload);`]),
       `      sdBytesWritten_${cleanId} += (unsigned long)strlen(payload);`,
       `      sdBytesDirty_${cleanId} = true;`,
       `      f.close();`,

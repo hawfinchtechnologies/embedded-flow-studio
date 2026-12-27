@@ -57,7 +57,11 @@ export function generateUartSection(
   }
 
   const profile = profileInput ?? getTargetProfile("esp32");
-  headers.add(profile.isEsp8266 ? "#include <SoftwareSerial.h>" : "#include <HardwareSerial.h>");
+  if (profile.isEsp8266) {
+    headers.add("#include <SoftwareSerial.h>");
+  } else if (profile.runtimeEngine !== "generic_arduino") {
+    headers.add("#include <HardwareSerial.h>");
+  }
 
   nodes.forEach((n) => {
     const cleanId = sanitizeUartId(n.id);
@@ -86,6 +90,23 @@ export function generateUartSection(
         `  // Initialize ESP8266 SoftwareSerial ${cleanId} on pins RX:${rx}, TX:${tx}`,
         `  SerialPort_${cleanId}.begin(${baud});`,
         `  Serial.println("[UART] SoftwareSerial initialized at ${baud} baud (${uartMode.toUpperCase()})");`
+      );
+    } else if (profile.runtimeEngine === "generic_arduino") {
+      globals.push(
+        `// --- Hardware UART: ${cleanId} (Serial${port}, Mode: ${uartMode.toUpperCase()}) ---`,
+        `#if defined(HAVE_HWSERIAL${port}) || defined(ARDUINO_ARCH_RP2040)`,
+        `#define SerialPort_${cleanId} Serial${port}`,
+        `#else`,
+        `#define SerialPort_${cleanId} Serial`,
+        `#endif`,
+        `char uartRxBuf_${cleanId}[128];`,
+        `uint8_t uartRxIdx_${cleanId} = 0;`,
+        `char uartLastLine_${cleanId}[128] = "";`
+      );
+      setup.push(
+        `  // Initialize Hardware UART ${cleanId} on Serial${port}`,
+        `  SerialPort_${cleanId}.begin(${baud});`,
+        `  Serial.println("[UART] Serial${port} initialized at ${baud} baud (${uartMode.toUpperCase()})");`
       );
     } else {
       globals.push(

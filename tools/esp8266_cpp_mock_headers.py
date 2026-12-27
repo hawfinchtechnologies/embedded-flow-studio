@@ -166,7 +166,7 @@ namespace BearSSL {
   public:
     void setBufferSizes(uint16_t, uint16_t) {}
     void setTrustAnchors(const X509List*) {}
-    void setClientCert(const X509List*, const PrivateKey*) {}
+    void setClientRSACert(const X509List*, const PrivateKey*) {}
     void setInsecure() {}
   };
 }

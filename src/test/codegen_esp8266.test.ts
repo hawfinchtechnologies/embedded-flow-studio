@@ -150,7 +150,7 @@ describe("ESP8266 Arduino Core 3.x Codegen (33/35 Nodes + 2 Clean Guards)", () =
     expect(code).toContain("BearSSL::X509List caCertList_tls1");
     expect(code).toContain("tlsClient_tls1.setBufferSizes(1024, 1024);");
     expect(code).toContain("tlsClient_tls1.setTrustAnchors(&caCertList_tls1);");
-    expect(code).toContain("tlsClient_tls1.setClientCert(&clientCertList_tls1, &clientPrivKey_tls1);");
+    expect(code).toContain("tlsClient_tls1.setClientRSACert(&clientCertList_tls1, &clientPrivKey_tls1);");
     expect(code).not.toContain("setInsecure()");
     expect(code).toContain("ESP.getResetReason()");
     expect(code).toContain("ESP.deepSleepMax()");

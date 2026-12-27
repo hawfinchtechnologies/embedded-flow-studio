@@ -88,7 +88,9 @@ export function generateLoraSection(
       `  // Initialize Semtech SX1276/SX1278 LoRa on SPI (CS:${csPin}, RST:${rstPin}, IRQ:${irqPin})`,
       profile.isEsp8266
         ? `  SPI.begin(); // Fixed ESP8266 HSPI (MISO=12, MOSI=13, SCK=14)`
-        : `  SPI.begin(${profile.defaultPins.spiClk}, ${profile.defaultPins.spiMiso}, ${profile.defaultPins.spiMosi}, PIN_LORA_CS_${cleanId});`,
+        : profile.runtimeEngine === "generic_arduino"
+          ? `  SPI.begin();`
+          : `  SPI.begin(${profile.defaultPins.spiClk}, ${profile.defaultPins.spiMiso}, ${profile.defaultPins.spiMosi}, PIN_LORA_CS_${cleanId});`,
       `  LoRa.setPins(PIN_LORA_CS_${cleanId}, PIN_LORA_RST_${cleanId}, PIN_LORA_IRQ_${cleanId});`,
       `  if (!LoRa.begin(${freq.toFixed(1)}E6)) {`,
       `    Serial.println("[LORA] Transceiver hardware init FAILED!");`,

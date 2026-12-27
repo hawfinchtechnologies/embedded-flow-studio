@@ -26,15 +26,28 @@ export function generatePwmSection(
   }
 
   const profile = profileInput ?? getTargetProfile("esp32");
-  if (profile.isEsp8266) {
-    const globals: string[] = ["// --- ESP8266 Software PWM Configuration ---"];
-    const setup: string[] = ["  // --- ESP8266 Software PWM Initialization ---"];
-    const functions: string[] = ["// --- ESP8266 Software PWM Helpers ---"];
+  if (profile.isEsp8266 || profile.runtimeEngine === "generic_arduino") {
+    const isGeneric = profile.runtimeEngine === "generic_arduino";
+    const globals: string[] = [
+      isGeneric
+        ? "// --- Standard Arduino PWM Configuration ---"
+        : "// --- ESP8266 Software PWM Configuration ---",
+    ];
+    const setup: string[] = [
+      isGeneric
+        ? "  // --- Standard Arduino PWM Initialization ---"
+        : "  // --- ESP8266 Software PWM Initialization ---",
+    ];
+    const functions: string[] = [
+      isGeneric
+        ? "// --- Standard Arduino PWM Helpers ---"
+        : "// --- ESP8266 Software PWM Helpers ---",
+    ];
 
     pwmNodes.forEach((node) => {
       const pin = node.data.pin ?? profile.defaultPins.pwm;
       const freq = node.data.frequency ?? 1000;
-      const res = node.data.resolution ?? 10;
+      const res = node.data.resolution ?? (isGeneric ? 8 : 10);
       const initialDuty = node.data.initialDuty ?? 0;
 
       const pinConst = getPwmPinConst(node.id);
@@ -52,12 +65,25 @@ export function generatePwmSection(
         `  analogWrite(${pinConst}, (int)duty);`,
         `}\n`
       );
-      setup.push(
-        `  pinMode(${pinConst}, OUTPUT);`,
-        `  analogWriteFreq(${freqConst});`,
-        `  analogWriteResolution(${resConst});`,
-        `  ${writeFn}(${initialDuty});`
-      );
+      if (isGeneric) {
+        setup.push(
+          `  pinMode(${pinConst}, OUTPUT);`,
+          `#if defined(ARDUINO_ARCH_RP2040)`,
+          `  analogWriteFreq(${freqConst});`,
+          `#elif defined(ARDUINO_ARCH_STM32)`,
+          `  analogWriteFrequency(${freqConst});`,
+          `#endif`,
+          `  analogWriteResolution(${resConst});`,
+          `  ${writeFn}(${initialDuty});`
+        );
+      } else {
+        setup.push(
+          `  pinMode(${pinConst}, OUTPUT);`,
+          `  analogWriteFreq(${freqConst});`,
+          `  analogWriteResolution(${resConst});`,
+          `  ${writeFn}(${initialDuty});`
+        );
+      }
     });
 
     globals.push("");

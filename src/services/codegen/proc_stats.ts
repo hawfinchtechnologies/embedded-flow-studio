@@ -30,13 +30,18 @@ export function generateProcStatsLoop(
       const includeHeap = statsNode.data.includeHeap !== false;
       const includeUptime = statsNode.data.includeUptime !== false;
 
+      const isGeneric = profile.runtimeEngine === "generic_arduino";
       const metricDecls: string[] = [];
       const fmtParts: string[] = profile.isEsp8266
         ? ['\\"chip\\":\\"ESP8266\\"', '\\"chip_id\\":\\"%06X\\"']
-        : ['\\"chip\\":\\"%s\\"'];
+        : isGeneric
+          ? [`\\"chip\\":\\"${profile.id.toUpperCase()}\\"`]
+          : ['\\"chip\\":\\"%s\\"'];
       const fmtArgs: string[] = profile.isEsp8266
         ? ["(unsigned int)ESP.getChipId()"]
-        : ["ESP.getChipModel()"];
+        : isGeneric
+          ? []
+          : ["ESP.getChipModel()"];
 
       if (includeTemp) {
         metricDecls.push(`float cpuTempC_${cleanId} = temperatureRead();`);
@@ -44,15 +49,28 @@ export function generateProcStatsLoop(
         fmtArgs.push(`cpuTempC_${cleanId}`);
       }
       if (includeHeap) {
-        metricDecls.push(`uint32_t freeHeap_${cleanId} = ESP.getFreeHeap();`);
+        if (isGeneric) {
+          metricDecls.push(
+            `#if defined(ARDUINO_ARCH_RP2040)\n    uint32_t freeHeap_${cleanId} = rp2040.getFreeHeap();\n#else\n    uint32_t freeHeap_${cleanId} = 0U;\n#endif`
+          );
+        } else {
+          metricDecls.push(`uint32_t freeHeap_${cleanId} = ESP.getFreeHeap();`);
+        }
         fmtParts.push('\\"free_heap\\":%u');
         fmtArgs.push(`freeHeap_${cleanId}`);
       }
       if (includeUptime) {
-        metricDecls.push(
-          `uint32_t cpuFreqMHz_${cleanId} = ESP.getCpuFreqMHz();`,
-          `uint32_t uptimeSec_${cleanId} = now / 1000;`
-        );
+        if (isGeneric) {
+          metricDecls.push(
+            `uint32_t cpuFreqMHz_${cleanId} = (uint32_t)(F_CPU / 1000000UL);`,
+            `uint32_t uptimeSec_${cleanId} = now / 1000;`
+          );
+        } else {
+          metricDecls.push(
+            `uint32_t cpuFreqMHz_${cleanId} = ESP.getCpuFreqMHz();`,
+            `uint32_t uptimeSec_${cleanId} = now / 1000;`
+          );
+        }
         fmtParts.push('\\"cpu_mhz\\":%u,\\"uptime_s\\":%u');
         fmtArgs.push(`cpuFreqMHz_${cleanId}`, `uptimeSec_${cleanId}`);
       }
@@ -63,10 +81,11 @@ export function generateProcStatsLoop(
         `  if (now - lastTelemetry_${cleanId} >= ${intervalMs}UL) {`,
         `    lastTelemetry_${cleanId} = now;`
       );
-      if (metricDecls.length > 0) lines.push(`    ${metricDecls.join(" ")}`);
+      if (metricDecls.length > 0) lines.push(`    ${metricDecls.join("\n    ")}`);
+      const snprintfArgs = fmtArgs.length > 0 ? `, ${fmtArgs.join(", ")}` : "";
       lines.push(
         `    char ${payloadVar}[256];`,
-        `    snprintf(${payloadVar}, sizeof(${payloadVar}), "{${fmtParts.join(",")}}", ${fmtArgs.join(", ")});`,
+        `    snprintf(${payloadVar}, sizeof(${payloadVar}), "{${fmtParts.join(",")}}"${snprintfArgs});`,
         `    Serial.printf("[TELEMETRY] Broadcast -> %s\\n", ${payloadVar});`
       );
 
