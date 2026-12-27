@@ -124,6 +124,42 @@ function supportedNodesFor(targetId) {
   });
 }
 
+const WIFI_NET_TYPES = new Set([
+  "wifi",
+  "mqtt_pub",
+  "mqtt_sub",
+  "mqtt_tls",
+  "web_server",
+  "ota_update",
+  "esp_now",
+  "modbus_tcp",
+]);
+
+function buildIntegrationEdges(nodes) {
+  const has = (t) => nodes.some((n) => n.type === t);
+  const edges = [];
+  let eid = 1;
+  const link = (source, target, extra = {}) => {
+    if (nodes.some((n) => n.id === source) && nodes.some((n) => n.id === target)) {
+      edges.push({ id: `e${eid++}`, source, target, ...extra });
+    }
+  };
+  link("in1", "deb1");
+  link("deb1", "out1");
+  link("tmr1", "adc1");
+  link("adc1", "flt1", { sourceHandle: "voltage" });
+  link("flt1", "map1");
+  link("map1", "pwm1");
+  link("flt1", "rl1");
+  link("rl1", "fmt1", { targetHandle: "slot_0" });
+  if (has("mqtt_pub")) link("fmt1", "pub1");
+  if (has("mqtt_sub")) link("sub1", "je1");
+  link("je1", "cc1");
+  if (has("rtos_task")) link("rtos1", "mb1", { sourceHandle: "tick", targetHandle: "trigger" });
+  if (has("i2c_sensor") && has("ble_notify")) link("i2c1", "ble1");
+  return edges;
+}
+
 if (tiersFilter.has("core")) {
   for (const tpl of CURATED_TEMPLATES) {
     const tid = tpl.targetId === "stm32" ? "stm32f401" : tpl.targetId;
@@ -133,26 +169,26 @@ if (tiersFilter.has("core")) {
   for (const targetId of targetsFilter) {
     const nodes = supportedNodesFor(targetId);
     const has = (t) => nodes.some((n) => n.type === t);
-    const edges = [];
-    let eid = 1;
-    const link = (source, target, extra = {}) => {
-      if (nodes.some((n) => n.id === source) && nodes.some((n) => n.id === target)) {
-        edges.push({ id: `e${eid++}`, source, target, ...extra });
-      }
-    };
-    link("in1", "deb1");
-    link("deb1", "out1");
-    link("tmr1", "adc1");
-    link("adc1", "flt1", { sourceHandle: "voltage" });
-    link("flt1", "map1");
-    link("map1", "pwm1");
-    link("flt1", "rl1");
-    link("rl1", "fmt1", { targetHandle: "slot_0" });
-    if (has("mqtt_pub")) link("fmt1", "pub1");
-    if (has("mqtt_sub")) link("sub1", "je1");
-    link("je1", "cc1");
-    if (has("rtos_task")) link("rtos1", "mb1", { sourceHandle: "tick", targetHandle: "trigger" });
-    writeSketch(targetId, `${targetId}_full_supported`, "core", { targetId, nodes, edges });
+    if (has("wifi") && has("ble_notify")) {
+      const wifiNodes = nodes.filter((n) => n.type !== "ble_notify");
+      const bleNodes = nodes.filter((n) => !WIFI_NET_TYPES.has(n.type));
+      writeSketch(targetId, `${targetId}_full_wifi_industrial`, "core", {
+        targetId,
+        nodes: wifiNodes,
+        edges: buildIntegrationEdges(wifiNodes),
+      });
+      writeSketch(targetId, `${targetId}_full_ble_sensors`, "core", {
+        targetId,
+        nodes: bleNodes,
+        edges: buildIntegrationEdges(bleNodes),
+      });
+    } else {
+      writeSketch(targetId, `${targetId}_full_supported`, "core", {
+        targetId,
+        nodes,
+        edges: buildIntegrationEdges(nodes),
+      });
+    }
   }
 }
 

@@ -195,6 +195,46 @@ class TestArduinoCliRunner(unittest.TestCase):
         self.assertEqual(len(rp_code), 1)
         self.assertTrue(any(m["tier"] == "pairwise" for m in manifest))
 
+    def test_esp32_family_splits_wifi_and_ble_full_sketches(self) -> None:
+        if not (REPO_ROOT / "node_modules/.bin/esbuild").is_file():
+            self.skipTest("esbuild not installed")
+        base_tmp = os.environ.get("KIROCREW_SCRATCH")
+        tmp_dir = base_tmp if base_tmp and os.path.isdir(base_tmp) else None
+        with tempfile.TemporaryDirectory(dir=tmp_dir) as tmp:
+            manifest = cases.export_sketches(
+                REPO_ROOT,
+                Path(tmp),
+                list(targets.TARGET_SPECS.keys()),
+                ["core", "single"],
+            )
+        wifi_net_blocks = {
+            "wifi", "mqtt_pub", "mqtt_sub", "mqtt_tls",
+            "web_server", "ota_update", "esp_now", "modbus_tcp",
+        }
+        for tid in ("esp32", "esp32s3", "esp32c3", "esp32c6"):
+            core_by_name = {m["name"]: m for m in manifest if m["targetId"] == tid and m["tier"] == "core"}
+            self.assertNotIn(f"{tid}_full_supported", core_by_name)
+            wifi_sketch = core_by_name[f"{tid}_full_wifi_industrial"]
+            ble_sketch = core_by_name[f"{tid}_full_ble_sensors"]
+            wifi_blocks = set(wifi_sketch["blocks"])
+            ble_blocks = set(ble_sketch["blocks"])
+            self.assertIn("wifi", wifi_blocks)
+            self.assertNotIn("ble_notify", wifi_blocks)
+            self.assertIn("ble_notify", ble_blocks)
+            self.assertFalse(ble_blocks & wifi_net_blocks)
+            single_blocks = {
+                block
+                for m in manifest
+                if m["targetId"] == tid and m["tier"] == "single"
+                for block in m["blocks"]
+            }
+            self.assertEqual(wifi_blocks | ble_blocks, single_blocks)
+        for tid in ("esp8266", "rp2040", "stm32f401"):
+            core_names = {m["name"] for m in manifest if m["targetId"] == tid and m["tier"] == "core"}
+            self.assertIn(f"{tid}_full_supported", core_names)
+            self.assertNotIn(f"{tid}_full_wifi_industrial", core_names)
+            self.assertNotIn(f"{tid}_full_ble_sensors", core_names)
+
     def test_exported_sketches_have_clean_preprocessor_directives(self) -> None:
         if not (REPO_ROOT / "node_modules/.bin/esbuild").is_file():
             self.skipTest("esbuild not installed")
