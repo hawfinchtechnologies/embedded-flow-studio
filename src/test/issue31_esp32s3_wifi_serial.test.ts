@@ -56,7 +56,7 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
   it.each(NATIVE_USB_TARGETS)(
     "emits bounded 3000ms USB CDC startup wait and delay(200) on %s",
     (targetId) => {
-      const code = generateFirmware(buildGraph(targetId, [makeWifiNode()])).sourceCode;
+      const code = generateFirmware(buildGraph(targetId, [makeWifiNode()])).files.map((f) => f.content).join("\n");
 
       expect(code).toContain("Serial.begin(115200);");
       expect(code).toContain("unsigned long serialWaitStart = millis();");
@@ -69,7 +69,7 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
   it.each(NATIVE_USB_TARGETS)(
     "emits logWifiStatus() and Serial Monitor attach rising-edge re-announcement on %s",
     (targetId) => {
-      const code = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttPubNode()])).sourceCode;
+      const code = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttPubNode()])).files.map((f) => f.content).join("\n");
 
       expect(code).toContain("bool wifiWasConnected = false;");
       expect(code).toContain("bool lastSerialAttached = false;");
@@ -95,7 +95,7 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
       ];
 
       for (const nodes of scenarios) {
-        const code = generateFirmware(buildGraph(targetId, nodes)).sourceCode;
+        const code = generateFirmware(buildGraph(targetId, nodes)).files.map((f) => f.content).join("\n");
         expect(code).toContain("void logWifiStatus()");
         expect(code).toContain("bool wifiNowConnected = (WiFi.status() == WL_CONNECTED);");
         expect(code).toContain("if (wifiNowConnected != wifiWasConnected)");
@@ -108,14 +108,14 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
   it("supports both obfuscated and plaintext Wi-Fi modes without leaking secrets when obfuscated", () => {
     const graph = buildGraph("esp32s3", [makeWifiNode(), makeMqttPubNode()]);
 
-    const obfuscated = generateFirmware(graph, { obfuscateSecrets: true }).sourceCode;
+    const obfuscated = generateFirmware(graph, { obfuscateSecrets: true }).files.map((f) => f.content).join("\n");
     expect(obfuscated).toContain("void logWifiStatus()");
     expect(obfuscated).toContain("OBF_WIFI_SSID");
     expect(obfuscated).toContain("OBF_WIFI_PASS");
     expect(obfuscated).not.toContain("PlantWiFi-Secret");
     expect(obfuscated).not.toContain("SuperSecretWifiPass99!");
 
-    const plaintext = generateFirmware(graph, { obfuscateSecrets: false }).sourceCode;
+    const plaintext = generateFirmware(graph, { obfuscateSecrets: false }).files.map((f) => f.content).join("\n");
     expect(plaintext).toContain("void logWifiStatus()");
     expect(plaintext).toContain('const char* WIFI_SSID = "PlantWiFi-Secret";');
     expect(plaintext).toContain('const char* WIFI_PASS = "SuperSecretWifiPass99!";');
@@ -124,12 +124,12 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
   it.each(ALL_TARGETS)(
     "includes Wi-Fi IP and RSSI in MQTT and MQTT-TLS connection success logs on %s",
     (targetId) => {
-      const mqttCode = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttPubNode()])).sourceCode;
+      const mqttCode = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttPubNode()])).files.map((f) => f.content).join("\n");
       expect(mqttCode).toContain(
         'Serial.printf("[MQTT] Connected to broker successfully! (IP: %s, RSSI: %d dBm)\\n", WiFi.localIP().toString().c_str(), (int)WiFi.RSSI());'
       );
 
-      const tlsCode = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttTlsNode()])).sourceCode;
+      const tlsCode = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttTlsNode()])).files.map((f) => f.content).join("\n");
       expect(tlsCode).toContain("WiFi.localIP().toString().c_str(), (int)WiFi.RSSI()");
       if (targetId === "esp8266") {
         expect(tlsCode).toContain("[MQTT_TLS] BearSSL verified TLS session established! (IP: %s, RSSI: %d dBm)");
@@ -142,7 +142,7 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
   it.each(UART_BRIDGE_TARGETS)(
     "does not emit USB CDC wait or lastSerialAttached tracking on UART-bridge target %s",
     (targetId) => {
-      const code = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttPubNode()])).sourceCode;
+      const code = generateFirmware(buildGraph(targetId, [makeWifiNode(), makeMqttPubNode()])).files.map((f) => f.content).join("\n");
 
       expect(code).toContain("Serial.begin(115200);\n  delay(500);");
       expect(code).not.toContain("serialWaitStart");
@@ -154,7 +154,7 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
   it.each(ALL_TARGETS)(
     "omits Wi-Fi helpers and globals when no wifi node is present on %s",
     (targetId) => {
-      const code = generateFirmware(buildGraph(targetId, [makeMqttPubNode()])).sourceCode;
+      const code = generateFirmware(buildGraph(targetId, [makeMqttPubNode()])).files.map((f) => f.content).join("\n");
 
       expect(code).not.toContain("setupWifi");
       expect(code).not.toContain("logWifiStatus");
@@ -164,7 +164,7 @@ describe("Issue #31: ESP32-S3/C3/C6 USB CDC serial wait and Wi-Fi IP status repo
   );
 
   it("keeps esp8266 free of ESP32-only symbols and preserves WiFi.persistent(false)", () => {
-    const code = generateFirmware(buildGraph("esp8266", [makeWifiNode(), makeMqttPubNode(), makeMqttTlsNode()])).sourceCode;
+    const code = generateFirmware(buildGraph("esp8266", [makeWifiNode(), makeMqttPubNode(), makeMqttTlsNode()])).files.map((f) => f.content).join("\n");
 
     expect(code).toContain("#include <ESP8266WiFi.h>");
     expect(code).toContain("WiFi.persistent(false);");

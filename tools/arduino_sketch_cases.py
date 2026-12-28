@@ -24,6 +24,7 @@ import {
 const outDir = process.argv[2];
 const targetsFilter = new Set(JSON.parse(process.argv[3]));
 const tiersFilter = new Set(JSON.parse(process.argv[4]));
+const layoutMode = process.argv[5] || "modular";
 
 const CA = "-----BEGIN CERTIFICATE-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A\n-----END CERTIFICATE-----";
 const KEY = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAAOCAQ8A\n-----END PRIVATE KEY-----";
@@ -100,13 +101,20 @@ function writeSketch(targetId, name, tier, graph) {
   const sketchDir = path.join(outDir, targetId, name);
   fs.mkdirSync(sketchDir, { recursive: true });
   const inoPath = path.join(sketchDir, `${name}.ino`);
-  const generated = generateFirmware(graph, { obfuscateSecrets: true });
-  fs.writeFileSync(inoPath, generated.sourceCode, "utf8");
+  const generated = generateFirmware(graph, { obfuscateSecrets: true, layout: layoutMode });
+  const writtenFiles = [];
+  for (const file of generated.files) {
+    const destName = file.path.endsWith(".ino") ? `${name}.ino` : file.path;
+    fs.writeFileSync(path.join(sketchDir, destName), file.content, "utf8");
+    writtenFiles.push(destName);
+  }
   const blocks = Array.from(new Set(graph.nodes.map((n) => n.type))).sort();
   manifest.push({
     targetId,
     name,
     tier,
+    layout: generated.layout,
+    files: writtenFiles,
     blocks,
     sketchDir,
     inoPath,
@@ -260,7 +268,10 @@ def export_sketches(
     work_dir: Path,
     target_ids: list[str],
     tiers: list[str],
+    layout: str = "modular",
 ) -> list[dict[str, Any]]:
+    if layout not in ("modular", "single"):
+        raise ValueError(f"Unknown layout '{layout}'. Expected 'modular' or 'single'.")
     esbuild = repo_root / "node_modules" / ".bin" / "esbuild"
     if not esbuild.is_file():
         raise FileNotFoundError(f"esbuild binary not found at {esbuild}. Run npm ci first.")
@@ -288,7 +299,7 @@ def export_sketches(
 
     emitter_mjs = work_dir / "emit_arduino_cases.mjs"
     emitter_mjs.write_text(NODE_EMITTER_SCRIPT, encoding="utf-8")
-    sketches_dir = work_dir / "sketches"
+    sketches_dir = work_dir / f"sketches_{layout}"
     sketches_dir.mkdir(parents=True, exist_ok=True)
     res = subprocess.run(
         [
@@ -297,6 +308,7 @@ def export_sketches(
             str(sketches_dir),
             json.dumps(target_ids),
             json.dumps(tiers),
+            layout,
         ],
         capture_output=True,
         text=True,

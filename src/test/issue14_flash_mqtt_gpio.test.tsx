@@ -125,8 +125,9 @@ describe("Issue #14 — Defect A: Mandatory Target Silicon Selection & Flash Err
     await useFlowStore.getState().startFlashing("/dev/ttyUSB0", 460800, true);
     expect(flashSpy).toHaveBeenCalledTimes(1);
     const arg = flashSpy.mock.calls[0][0];
-    expect(Object.keys(arg).sort()).toEqual(["baudRate", "eraseAll", "portPath", "sourceCode", "targetId"]);
+    expect(Object.keys(arg).sort()).toEqual(["baudRate", "eraseAll", "files", "portPath", "sourceCode", "targetId"]);
     expect(arg).toMatchObject({ portPath: "/dev/ttyUSB0", targetId: "esp32s3", baudRate: 460800, eraseAll: true });
+    expect(Array.isArray(arg.files) && arg.files.length >= 1).toBe(true);
   });
 
   it("surfaces backend flash-progress error and completion events as visible toasts in App", async () => {
@@ -186,7 +187,7 @@ describe("Issue #14 — Defect B: Combined Multi-GPIO MQTT Publish", () => {
           { id: "e3", source: "di3", target: "pub1" },
         ],
       };
-      const code = generateFirmware(graph, { obfuscateSecrets: true }).sourceCode;
+      const code = generateFirmware(graph, { obfuscateSecrets: true }).files.map((f) => f.content).join("\n");
       expect(code).toContain("bool mqttBatchPending_pub1 = false;");
       expect(code).toContain("static void appendGpioStatusJson(");
       expect(code).toContain("if (mqttBatchPending_pub1 && mqttClient.connected())");
@@ -216,7 +217,7 @@ describe("Issue #14 — Defect B: Combined Multi-GPIO MQTT Publish", () => {
         { id: "e5", source: "deb2", target: "tls1" },
       ],
     };
-    const mixedCode = generateFirmware(mixed).sourceCode;
+    const mixedCode = generateFirmware(mixed).files.map((f) => f.content).join("\n");
     expect(mixedCode).toContain('appendGpioStatusJson(diBatchPayload_pub1, sizeof(diBatchPayload_pub1), &pos, true, PIN_DI1, "Direct", gpioState_di1)');
     expect(mixedCode).toContain('appendGpioStatusJson(diBatchPayload_pub1, sizeof(diBatchPayload_pub1), &pos, false, PIN_DI2, "Debounced", debStable_deb2)');
     expect(mixedCode).toContain("publishMqttTls_tls1(diBatchPayload_tls1);");
@@ -229,7 +230,7 @@ describe("Issue #14 — Defect B: Combined Multi-GPIO MQTT Publish", () => {
       ],
       edges: [{ id: "e1", source: "di1", target: "pub1" }],
     };
-    const singleCode = generateFirmware(single).sourceCode;
+    const singleCode = generateFirmware(single).files.map((f) => f.content).join("\n");
     expect(singleCode).toContain("mqttPending_di1_pub1");
     expect(singleCode).toContain('\\"pin\\":%d,\\"state\\":%s,\\"value\\":%d');
     expect(singleCode).not.toContain("mqttBatchPending_pub1");
@@ -248,7 +249,7 @@ describe("Issue #14 — Defect B: Combined Multi-GPIO MQTT Publish", () => {
         { id: "e2", source: "di2", target: "pub1" },
       ],
     };
-    const code = generateFirmware(advGraph).sourceCode;
+    const code = generateFirmware(advGraph).files.map((f) => f.content).join("\n");
     const callLine = code.split("\n").find((l) => l.includes("appendGpioStatusJson(diBatchPayload_pub1") && l.includes("PIN_DI1")) ?? "";
     expect(callLine).toContain('Door \\\\\\"1\\\\\\" %s%n\\\\\\\\');
     expect(callLine).toContain("\\\\\\\\");
@@ -302,7 +303,7 @@ describe("Issue #14 — Defect C: Safe Multi-GPIO Output Fan-Out from MQTT Subsc
           { id: "e5", source: "sub1", target: "je1" },
         ],
       };
-      const code = generateFirmware(graph).sourceCode;
+      const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
       expect(code.match(/const bool mqttState_sub1 =/g)).toHaveLength(1);
       expect(code).not.toContain("bool state =");
       expect(code).toContain("digitalWrite(PIN_DO1, mqttState_sub1 ? HIGH : LOW);");
@@ -322,7 +323,7 @@ describe("Issue #14 — Defect C: Safe Multi-GPIO Output Fan-Out from MQTT Subsc
       ],
       edges: [{ id: "e1", source: "sub1", target: "do1" }],
     };
-    const code = generateFirmware(single).sourceCode;
+    const code = generateFirmware(single).files.map((f) => f.content).join("\n");
     expect(code.match(/const bool mqttState_sub1 =/g)).toHaveLength(1);
     expect(code).toContain("digitalWrite(PIN_DO1, mqttState_sub1 ? HIGH : LOW);");
 

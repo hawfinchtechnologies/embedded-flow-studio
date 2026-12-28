@@ -78,7 +78,7 @@ describe("Issue #14 Round 2 — P1-1: mqtt_tls Buffer Parity & PubSubClient Head
         for (const withTrigger of [true, false]) {
           const code = generateFirmware(
             buildMqttTlsMultiGpioGraph(targetId, gpioCount, withTrigger)
-          ).sourceCode;
+          ).files.map((f) => f.content).join("\n");
           const { batchSize, lastPayloadSize, clientBufferSize } = extractTlsSizes(code);
 
           expect(batchSize, `${targetId}/${gpioCount}/trig=${withTrigger}`).toBeGreaterThanOrEqual(256);
@@ -111,21 +111,21 @@ describe("Issue #14 Round 2 — P1-1: mqtt_tls Buffer Parity & PubSubClient Head
   });
 
   it("checks exact expected buffer dimensions for 6 and 12 inputs on ESP32 and ESP8266", () => {
-    const esp32_6 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp32", 6, true)).sourceCode);
+    const esp32_6 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp32", 6, true)).files.map((f) => f.content).join("\n"));
     expect(esp32_6).toEqual({ batchSize: 608, lastPayloadSize: 608, clientBufferSize: 1024 });
 
-    const esp32_12 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp32", 12, true)).sourceCode);
+    const esp32_12 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp32", 12, true)).files.map((f) => f.content).join("\n"));
     expect(esp32_12).toEqual({ batchSize: 1024, lastPayloadSize: 1024, clientBufferSize: 1152 });
 
-    const esp8266_6 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp8266", 6, true)).sourceCode);
+    const esp8266_6 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp8266", 6, true)).files.map((f) => f.content).join("\n"));
     expect(esp8266_6).toEqual({ batchSize: 608, lastPayloadSize: 608, clientBufferSize: 1024 });
 
-    const esp8266_12 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp8266", 12, false)).sourceCode);
+    const esp8266_12 = extractTlsSizes(generateFirmware(buildMqttTlsMultiGpioGraph("esp8266", 12, false)).files.map((f) => f.content).join("\n"));
     expect(esp8266_12).toEqual({ batchSize: 896, lastPayloadSize: 896, clientBufferSize: 1024 });
   });
 
   it("keeps appendGpioStatusJson safe against leading commas and preserves valid ]} termination", () => {
-    const code = generateFirmware(buildMqttTlsMultiGpioGraph("esp32", 6, true)).sourceCode;
+    const code = generateFirmware(buildMqttTlsMultiGpioGraph("esp32", 6, true)).files.map((f) => f.content).join("\n");
     expect(code).toContain("bool needComma = !isFirst && (*pos > 0 && buf[*pos - 1] != '[');");
     expect(code).toContain("if (*pos + (size_t)n > bufSize - 3) return;");
     expect(code).toContain("diBatchPayload_tls1[pos++] = ']';");

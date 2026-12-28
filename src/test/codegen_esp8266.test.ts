@@ -131,7 +131,7 @@ function buildFull33NodeEsp8266Graph(): FlowGraph {
 describe("ESP8266 Arduino Core 3.x Codegen (33/35 Nodes + 2 Clean Guards)", () => {
   it("generates complete ESP8266 Core 3.x firmware for all 33 supported nodes with ZERO ESP32-only symbols", () => {
     const res = generateFirmware(buildFull33NodeEsp8266Graph(), { obfuscateSecrets: true });
-    const code = res.sourceCode;
+    const code = res.files.map((f) => f.content).join("\n");
 
     // ESP8266-native headers & runtime idioms
     expect(code).toContain("#include <ESP8266WiFi.h>");
@@ -204,14 +204,14 @@ describe("ESP8266 Arduino Core 3.x Codegen (33/35 Nodes + 2 Clean Guards)", () =
       edges: [],
     };
     const res = generateFirmware(graph, { obfuscateSecrets: false });
-    expect(res.sourceCode).toContain("#include <ESP8266httpUpdate.h>");
-    expect(res.sourceCode).toContain("#include <WiFiClientSecureBearSSL.h>");
-    expect(res.sourceCode).toContain("BearSSL::X509List otaCaCertList_ota_https");
-    expect(res.sourceCode).toContain("otaClient.setTrustAnchors(&otaCaCertList_ota_https);");
-    expect(res.sourceCode).toContain("ESPhttpUpdate.update(otaClient, HTTP_OTA_URL_ota_https);");
-    expect(res.sourceCode).toContain('const char* WIFI_PASS = "VisiblePassword42";');
-    expect(res.sourceCode).not.toContain("setInsecure()");
-    expect(res.sourceCode).not.toContain("#include <HTTPUpdate.h>");
+    expect(res.files.map((f) => f.content).join("\n")).toContain("#include <ESP8266httpUpdate.h>");
+    expect(res.files.map((f) => f.content).join("\n")).toContain("#include <WiFiClientSecureBearSSL.h>");
+    expect(res.files.map((f) => f.content).join("\n")).toContain("BearSSL::X509List otaCaCertList_ota_https");
+    expect(res.files.map((f) => f.content).join("\n")).toContain("otaClient.setTrustAnchors(&otaCaCertList_ota_https);");
+    expect(res.files.map((f) => f.content).join("\n")).toContain("ESPhttpUpdate.update(otaClient, HTTP_OTA_URL_ota_https);");
+    expect(res.files.map((f) => f.content).join("\n")).toContain('const char* WIFI_PASS = "VisiblePassword42";');
+    expect(res.files.map((f) => f.content).join("\n")).not.toContain("setInsecure()");
+    expect(res.files.map((f) => f.content).join("\n")).not.toContain("#include <HTTPUpdate.h>");
   });
 
   it("emits deterministic #error guard for ble_notify and rtos_task (including nested subflows)", () => {
@@ -222,9 +222,9 @@ describe("ESP8266 Arduino Core 3.x Codegen (33/35 Nodes + 2 Clean Guards)", () =
         edges: [],
       };
       const topRes = generateFirmware(topGraph);
-      expect(topRes.sourceCode).toContain(`#error "Node type '${badType}' is not supported on ESP8266`);
-      expect(topRes.sourceCode).not.toContain("<BLEDevice.h>");
-      expect(topRes.sourceCode).not.toContain("<freertos/");
+      expect(topRes.files.map((f) => f.content).join("\n")).toContain(`#error "Node type '${badType}' is not supported on ESP8266`);
+      expect(topRes.files.map((f) => f.content).join("\n")).not.toContain("<BLEDevice.h>");
+      expect(topRes.files.map((f) => f.content).join("\n")).not.toContain("<freertos/");
 
       const subGraph: FlowGraph = {
         targetId: "esp8266",
@@ -238,7 +238,7 @@ describe("ESP8266 Arduino Core 3.x Codegen (33/35 Nodes + 2 Clean Guards)", () =
         edges: [],
       };
       const subRes = generateFirmware(subGraph);
-      expect(subRes.sourceCode).toContain(`#error "Node type '${badType}' is not supported on ESP8266`);
+      expect(subRes.files.map((f) => f.content).join("\n")).toContain(`#error "Node type '${badType}' is not supported on ESP8266`);
     }
   });
 
@@ -252,7 +252,7 @@ describe("ESP8266 Arduino Core 3.x Codegen (33/35 Nodes + 2 Clean Guards)", () =
       ],
       edges: [],
     };
-    const code = generateFirmware(graph).sourceCode;
+    const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("#include <ESP8266WiFi.h>");
     expect(code).toContain("WiFi.forceSleepBegin();");
     expect(code).toContain("WiFi.forceSleepWake();");
@@ -290,7 +290,7 @@ describe("ESP8266 Arduino Core 3.x Codegen (33/35 Nodes + 2 Clean Guards)", () =
         expect(validTargetHandles[tgtType ?? ""]).toContain(edge.targetHandle);
       }
 
-      const code = generateFirmware(tpl.graph, { obfuscateSecrets: true }).sourceCode;
+      const code = generateFirmware(tpl.graph, { obfuscateSecrets: true }).files.map((f) => f.content).join("\n");
       expect(code).toContain("#include <ESP8266WiFi.h>");
       expect(code).toContain("void setup()");
       expect(code).toContain("void loop()");

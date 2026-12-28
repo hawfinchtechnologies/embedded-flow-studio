@@ -139,6 +139,7 @@ jobs:
           python3 -B tools/verify_arduino_cli_compile.py \
             --family "${{ matrix.family }}" \
             --tier "${TIER}" \
+            --layout both \
             --report-json "firmware-compile-${{ matrix.family }}.json" \
             --summary-md "$GITHUB_STEP_SUMMARY"
 

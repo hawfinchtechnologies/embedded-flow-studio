@@ -132,6 +132,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         choices=("core", "single", "pairwise", "all"),
         help="Sketch coverage tier to export and compile.",
     )
+    parser.add_argument(
+        "--layout",
+        default="modular",
+        choices=("modular", "single", "both"),
+        help="Generated sketch layout to verify (modular, single, or both).",
+    )
     parser.add_argument("--target", default=None, help="Optional single target ID override.")
     parser.add_argument("--arduino-cli", default="arduino-cli", help="Path or binary name for arduino-cli.")
     parser.add_argument("--report-json", default=None, help="Optional path to write JSON results.")
@@ -163,36 +169,40 @@ def main(argv: list[str] | None = None) -> int:
     tmp_dir = base_tmp if base_tmp and os.path.isdir(base_tmp) else None
     with tempfile.TemporaryDirectory(dir=tmp_dir) as tmp:
         work_dir = Path(tmp)
-        manifest = export_sketches(REPO_ROOT, work_dir, target_ids, tiers)
+        layouts = ["modular", "single"] if args.layout == "both" else [args.layout]
         results: list[dict[str, Any]] = []
         build_root = work_dir / "build"
-        for entry in manifest:
-            target = TARGET_SPECS[entry["targetId"]]
-            if args.dry_run:
-                row = {
-                    "targetId": target.target_id,
-                    "family": target.family,
-                    "fqbn": target.compile_fqbn,
-                    "name": entry["name"],
-                    "tier": entry["tier"],
-                    "blocks": entry["blocks"],
-                    "status": "DRY_RUN",
-                    "elapsedMs": 0,
-                    "flash_bytes": None,
-                    "flash_pct": None,
-                    "ram_bytes": None,
-                    "ram_pct": None,
-                    "error": "",
-                }
-                results.append(row)
-                print(f"  [DRY_RUN] {target.target_id} [{entry['tier']}] {entry['name']}")
-            else:
-                assert cli_path is not None
-                row = compile_one_sketch(cli_path, target, entry, build_root)
-                results.append(row)
-                print(f"  [{row['status']}] {row['targetId']} [{row['tier']}] {row['name']} ({row['elapsedMs']} ms)")
-                if row["status"] == "FAIL" and row["error"]:
-                    print(row["error"], file=sys.stderr)
+        for layout in layouts:
+            manifest = export_sketches(REPO_ROOT, work_dir, target_ids, tiers, layout=layout)
+            for entry in manifest:
+                target = TARGET_SPECS[entry["targetId"]]
+                if args.dry_run:
+                    row = {
+                        "targetId": target.target_id,
+                        "family": target.family,
+                        "fqbn": target.compile_fqbn,
+                        "name": entry["name"],
+                        "tier": entry["tier"],
+                        "layout": layout,
+                        "blocks": entry["blocks"],
+                        "status": "DRY_RUN",
+                        "elapsedMs": 0,
+                        "flash_bytes": None,
+                        "flash_pct": None,
+                        "ram_bytes": None,
+                        "ram_pct": None,
+                        "error": "",
+                    }
+                    results.append(row)
+                    print(f"  [DRY_RUN] {target.target_id} [{entry['tier']}/{layout}] {entry['name']}")
+                else:
+                    assert cli_path is not None
+                    row = compile_one_sketch(cli_path, target, entry, build_root / layout)
+                    row["layout"] = layout
+                    results.append(row)
+                    print(f"  [{row['status']}] {row['targetId']} [{row['tier']}/{layout}] {row['name']} ({row['elapsedMs']} ms)")
+                    if row["status"] == "FAIL" and row["error"]:
+                        print(row["error"], file=sys.stderr)
 
     summary_md = format_markdown_summary(results, dry_run=args.dry_run)
     if args.report_json:

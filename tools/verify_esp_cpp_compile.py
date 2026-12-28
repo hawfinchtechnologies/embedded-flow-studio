@@ -49,11 +49,23 @@ def find_cpp_compiler() -> list[str] | None:
 
 
 def compile_sketch_strict(
-    compiler: list[str], include_dir: Path, target_id: str, source_code: str, out_dir: Path, name: str
+    compiler: list[str],
+    include_dir: Path,
+    target_id: str,
+    source_code: str,
+    out_dir: Path,
+    name: str,
+    extra_files: dict[str, str] | None = None,
 ) -> tuple[bool, str]:
-    cpp_path = out_dir / f"{name}.cpp"
+    sketch_dir = out_dir / name
+    sketch_dir.mkdir(parents=True, exist_ok=True)
+    if extra_files:
+        for rel_name, content in extra_files.items():
+            if not rel_name.endswith(".ino"):
+                (sketch_dir / rel_name).write_text(content, encoding="utf-8")
+    cpp_path = sketch_dir / f"{name}.cpp"
     cpp_path.write_text(source_code, encoding="utf-8")
-    obj_path = out_dir / f"{name}.o"
+    obj_path = sketch_dir / f"{name}.o"
     macro = TARGET_MACRO[target_id]
     extra_defs = [] if target_id == "esp8266" else ["-DESP_ARDUINO_VERSION_MAJOR=3"]
     cmd = [
@@ -65,6 +77,7 @@ def compile_sketch_strict(
         "-Werror",
         *extra_defs,
         f"-D{macro}=1",
+        f"-I{sketch_dir}",
         f"-I{include_dir}",
         str(cpp_path),
         "-o",
@@ -74,7 +87,7 @@ def compile_sketch_strict(
     return res.returncode == 0, (res.stderr or res.stdout).strip()
 
 
-def emit_sketches(repo_root: Path, work_dir: Path) -> list[tuple[str, str, str]]:
+def emit_sketches(repo_root: Path, work_dir: Path, layout: str = "modular") -> list[tuple[str, str, str, dict[str, str]]]:
     esbuild = repo_root / "node_modules" / ".bin" / "esbuild"
     bundle_js = work_dir / "codegen_bundle.mjs"
     entry_ts = work_dir / "entry.ts"
@@ -90,13 +103,25 @@ def emit_sketches(repo_root: Path, work_dir: Path) -> list[tuple[str, str, str]]
         capture_output=True,
         text=True,
     )
-    runner_mjs = work_dir / "emit.mjs"
+    runner_mjs = work_dir / f"emit_{layout}.mjs"
     runner_mjs.write_text(
         f"""
 import fs from "node:fs";
 import path from "node:path";
 import {{ generateFirmware, TARGET_PROFILES, ESP_FAMILY_TEMPLATES, ESP8266_TEMPLATES }} from "{bundle_js.as_posix()}";
 const outDir = process.argv[2];
+const layout = process.argv[3] || "modular";
+function saveGenerated(targetId, name, graph) {{
+  const res = generateFirmware(graph, {{ obfuscateSecrets: true, layout }});
+  const dir = path.join(outDir, layout, name);
+  fs.mkdirSync(dir, {{ recursive: true }});
+  const written = [];
+  for (const f of res.files) {{
+    fs.writeFileSync(path.join(dir, f.path), f.content, "utf8");
+    written.push(f.path);
+  }}
+  manifest.push(`${{targetId}}|${{name}}|${{written.join(",")}}`);
+}}
 const ca = "-----BEGIN CERTIFICATE-----\\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A\\n-----END CERTIFICATE-----";
 const clientKey = "-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAAOCAQ8A\\n-----END PRIVATE KEY-----";
 const manifest = [];
@@ -156,15 +181,11 @@ for (const targetId of ["esp32", "esp32s3", "esp32c3", "esp32c6"]) {{
     ],
   }};
   const name = `${{targetId}}_full_35nodes`;
-  const code = generateFirmware(graph, {{ obfuscateSecrets: true }}).sourceCode;
-  fs.writeFileSync(path.join(outDir, `${{name}}.ino`), code, "utf8");
-  manifest.push(`${{targetId}}|${{name}}`);
+  saveGenerated(targetId, name, graph);
 }}
 for (const tpl of [...ESP_FAMILY_TEMPLATES, ...ESP8266_TEMPLATES]) {{
   const name = `tpl_${{tpl.id}}`;
-  const code = generateFirmware(tpl.graph, {{ obfuscateSecrets: true }}).sourceCode;
-  fs.writeFileSync(path.join(outDir, `${{name}}.ino`), code, "utf8");
-  manifest.push(`${{tpl.targetId}}|${{name}}`);
+  saveGenerated(tpl.targetId, name, tpl.graph);
 }}
 const esp8266Graph = {{
   targetId: "esp8266",
@@ -220,8 +241,7 @@ const esp8266Graph = {{
     {{ id: "e11", source: "je1", target: "cc1" }},
   ],
 }};
-fs.writeFileSync(path.join(outDir, "esp8266_full_33nodes.ino"), generateFirmware(esp8266Graph, {{ obfuscateSecrets: true }}).sourceCode, "utf8");
-manifest.push("esp8266|esp8266_full_33nodes");
+saveGenerated("esp8266", "esp8266_full_33nodes", esp8266Graph);
 for (const targetId of ["esp32", "esp32s3", "esp32c3", "esp32c6", "esp8266"]) {{
   const pinsByTarget = {{
     esp32: {{ in: [4, 5, 13], out: [2, 16, 17], pwm: 18 }},
@@ -262,8 +282,7 @@ for (const targetId of ["esp32", "esp32s3", "esp32c3", "esp32c6", "esp8266"]) {{
     ],
   }};
   const name = `${{targetId}}_issue14_multi_gpio_mqtt`;
-  fs.writeFileSync(path.join(outDir, `${{name}}.ino`), generateFirmware(issue14Graph, {{ obfuscateSecrets: true }}).sourceCode, "utf8");
-  manifest.push(`${{targetId}}|${{name}}`);
+  saveGenerated(targetId, name, issue14Graph);
   const issue24Graph = {{
     targetId,
     nodes: [
@@ -295,8 +314,7 @@ for (const targetId of ["esp32", "esp32s3", "esp32c3", "esp32c6", "esp8266"]) {{
     ],
   }};
   const name24 = `${{targetId}}_issue24_modbus_multi_input`;
-  fs.writeFileSync(path.join(outDir, `${{name24}}.ino`), generateFirmware(issue24Graph, {{ obfuscateSecrets: true }}).sourceCode, "utf8");
-  manifest.push(`${{targetId}}|${{name24}}`);
+  saveGenerated(targetId, name24, issue24Graph);
 }}
 const wifiNode = {{ id: "w1", type: "wifi", data: {{ ssid: "Net", password: "Secret" }} }};
 const mqttPubNode = {{ id: "p1", type: "mqtt_pub", data: {{ broker: "broker.emqx.io", port: 1883, topic: "edge/status" }} }};
@@ -310,21 +328,22 @@ const issue31Cases = [
   ["esp8266", "esp8266_issue31_wifi_mqtt", [wifiNode, mqttPubNode]],
 ];
 for (const [targetId, name, nodes] of issue31Cases) {{
-  const code = generateFirmware({{ targetId, nodes, edges: [] }}, {{ obfuscateSecrets: true }}).sourceCode;
-  fs.writeFileSync(path.join(outDir, `${{name}}.ino`), code, "utf8");
-  manifest.push(`${{targetId}}|${{name}}`);
+  saveGenerated(targetId, name, {{ targetId, nodes, edges: [] }});
 }}
 console.log(manifest.join("\\n"));
 """,
         encoding="utf-8",
     )
-    res = subprocess.run(["node", str(runner_mjs), str(work_dir)], capture_output=True, text=True, check=False)
+    res = subprocess.run(["node", str(runner_mjs), str(work_dir), layout], capture_output=True, text=True, check=False)
     if res.returncode != 0:
         raise RuntimeError(f"Sketch emitter failed:\n{res.stderr}\n{res.stdout}")
-    out: list[tuple[str, str, str]] = []
+    out: list[tuple[str, str, str, dict[str, str]]] = []
     for line in res.stdout.strip().splitlines():
-        target_id, name = line.split("|", 1)
-        out.append((target_id, name, (work_dir / f"{name}.ino").read_text(encoding="utf-8")))
+        target_id, name, file_csv = line.split("|", 2)
+        sketch_dir = work_dir / layout / name
+        files = {fname: (sketch_dir / fname).read_text(encoding="utf-8") for fname in file_csv.split(",") if fname}
+        entry = files["embedded_flow_studio.ino"]
+        out.append((target_id, name, entry, files))
     return out
 
 
@@ -341,20 +360,25 @@ def main() -> int:
         esp8266_include_dir = work_dir / "esp8266_mock_include"
         write_mock_headers(include_dir)
         write_esp8266_mock_headers(esp8266_include_dir)
-        sketches = emit_sketches(REPO_ROOT, work_dir)
+        total = 0
         failures = 0
-        for target_id, name, code in sketches:
-            inc = esp8266_include_dir if target_id == "esp8266" else include_dir
-            ok, err = compile_sketch_strict(compiler, inc, target_id, code, work_dir, name)
-            status = "PASS" if ok else "FAIL"
-            print(f"  [{status}] {name} ({target_id}, -std=c++17 -Wall -Wextra -Werror)")
-            if not ok:
-                failures += 1
-                print(err, file=sys.stderr)
+        for layout in ("modular", "single"):
+            sketches = emit_sketches(REPO_ROOT, work_dir, layout=layout)
+            for target_id, name, code, extra_files in sketches:
+                total += 1
+                inc = esp8266_include_dir if target_id == "esp8266" else include_dir
+                ok, err = compile_sketch_strict(
+                    compiler, inc, target_id, code, work_dir / f"build_{layout}", name, extra_files=extra_files
+                )
+                status = "PASS" if ok else "FAIL"
+                print(f"  [{status}] [{layout}] {name} ({target_id}, -std=c++17 -Wall -Wextra -Werror)")
+                if not ok:
+                    failures += 1
+                    print(err, file=sys.stderr)
         if failures:
-            print(f"\nFAIL: {failures}/{len(sketches)} sketch(es) failed strict C++ compile.", file=sys.stderr)
+            print(f"\nFAIL: {failures}/{total} sketch(es) failed strict C++ compile.", file=sys.stderr)
             return 1
-        print(f"PASS: All {len(sketches)} multi-ESP sketches compiled strictly with 0 warnings/errors.")
+        print(f"PASS: All {total} multi-ESP sketches (modular + single) compiled strictly with 0 warnings/errors.")
         return 0
 
 

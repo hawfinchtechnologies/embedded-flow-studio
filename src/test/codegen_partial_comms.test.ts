@@ -22,7 +22,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       ],
     };
 
-    const code = generateEsp32Firmware(graph, { obfuscateSecrets: true }).sourceCode;
+    const code = generateEsp32Firmware(graph, { obfuscateSecrets: true }).files.map((f) => f.content).join("\n");
     expect(code).toContain("WebServer webServer(8080);");
     expect(code).toContain("String htmlEscapeWeb(const char* src)");
     expect(code).toContain("String jsonEscapeWeb(const char* src)");
@@ -58,7 +58,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("static portMUX_TYPE bleMux_ble_1 = portMUX_INITIALIZER_UNLOCKED;");
     expect(code).toContain("volatile bool bleWriteEvent_ble_1 = false;");
     expect(code).toContain("unsigned long bleLastNotifyMs_ble_1 = 0;");
@@ -98,7 +98,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       ],
     };
 
-    const code = generateEsp32Firmware(graph, { obfuscateSecrets: true }).sourceCode;
+    const code = generateEsp32Firmware(graph, { obfuscateSecrets: true }).files.map((f) => f.content).join("\n");
     expect(code).toContain("static const uint8_t MASK_KEY");
     expect(code).toContain("String deobfuscateSecret(");
     expect(code).toContain("OBF_MQTT_TLS_BROKER_tls_1[]");
@@ -141,7 +141,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("lastTelemetry_stats_a");
     expect(code).toContain("lastTelemetry_stats_b");
     expect(code).not.toContain("cpuTempC_stats_a");
@@ -176,7 +176,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("cacheLoRaTx_lora_1(");
     expect(code).toContain("triggerLoRaTx_lora_1();");
     expect(code).toContain("if (loraTxTriggerPending_lora_1)");
@@ -198,7 +198,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain('SerialPort_uart_tx.print(";");');
     expect(code).not.toContain("if (pollUartRx_uart_tx())");
     expect(code).toContain("Node configured RX-only; TX skipped.");
@@ -233,7 +233,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       ],
     };
 
-    const code = generateEsp32Firmware(graph, { obfuscateSecrets: false }).sourceCode;
+    const code = generateEsp32Firmware(graph, { obfuscateSecrets: false }).files.map((f) => f.content).join("\n");
     const cbStart = code.indexOf("void onMqttMessage(");
     const cbEnd = code.indexOf("void setupWifi()", cbStart);
     const cbBody = code.slice(cbStart, cbEnd);
@@ -280,13 +280,13 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       edges: [],
     };
 
-    const certCode = generateEsp32Firmware(certOnly).sourceCode;
+    const certCode = generateEsp32Firmware(certOnly).files.map((f) => f.content).join("\n");
     expect(certCode).not.toContain("CLIENT_CERT_tls_cert");
     expect(certCode).not.toContain("CLIENT_KEY_tls_cert");
     expect(certCode).not.toContain("setCertificate(");
     expect(certCode).not.toContain("setPrivateKey(");
 
-    const keyCode = generateEsp32Firmware(keyOnly).sourceCode;
+    const keyCode = generateEsp32Firmware(keyOnly).files.map((f) => f.content).join("\n");
     expect(keyCode).not.toContain("CLIENT_CERT_tls_key");
     expect(keyCode).not.toContain("CLIENT_KEY_tls_key");
     expect(keyCode).not.toContain("setCertificate(");
@@ -303,7 +303,7 @@ describe("Partial Nodes Codegen — Comms & Telemetry (web_server, ble_notify, m
       edges: [],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).not.toContain("/api/toggle");
     expect(code).not.toContain("Toggle / Trigger");
     expect(code).not.toContain("handleApiToggle");
