@@ -99,7 +99,7 @@ describe("Shared ESP32-Family Codegen (esp32, esp32s3, esp32c3, esp32c6)", () =>
     const profile = TARGET_PROFILES[targetId];
     const graph = buildFullFeatureGraph(targetId);
     const res = generateFirmware(graph, { obfuscateSecrets: true });
-    const code = res.sourceCode;
+    const code = res.files.map((f) => f.content).join("\n");
 
     // Target banner, mDNS, BLE, MQTT prefixes, and board-safe default pins
     expect(code).toContain(`Target: ${profile.displayName} (${profile.id})`);
@@ -155,7 +155,7 @@ describe("Shared ESP32-Family Codegen (esp32, esp32s3, esp32c3, esp32c6)", () =>
         nodes: [{ id: "u_bad", type: "uart_node", data: { uartPort: 2, baudRate: 115200 } }],
         edges: [],
       };
-      const code = generateFirmware(graph).sourceCode;
+      const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
       expect(code).toContain("HardwareSerial SerialPort_u_bad(1);");
       expect(code).not.toContain("(2)");
       expect(code).not.toContain("Serial2");
@@ -182,26 +182,26 @@ describe("Shared ESP32-Family Codegen (esp32, esp32s3, esp32c3, esp32c6)", () =>
     };
     const plain = generateFirmware(graph, { obfuscateSecrets: false });
     expect(plain.isObfuscated).toBe(false);
-    expect(plain.sourceCode).toContain('const char* WIFI_PASS = "PlainPassword99";');
-    expect(plain.sourceCode).toContain("otaClient.setCACert(OTA_CA_CERT_ota_https);");
-    expect(plain.sourceCode).not.toContain("setInsecure()");
+    expect(plain.files.map((f) => f.content).join("\n")).toContain('const char* WIFI_PASS = "PlainPassword99";');
+    expect(plain.files.map((f) => f.content).join("\n")).toContain("otaClient.setCACert(OTA_CA_CERT_ota_https);");
+    expect(plain.files.map((f) => f.content).join("\n")).not.toContain("setInsecure()");
   });
 
   it("generates clean, board-safe firmware for all 3 new ESP32-S3/C3/C6 curated templates", () => {
     expect(ESP_FAMILY_TEMPLATES).toHaveLength(3);
     for (const tpl of ESP_FAMILY_TEMPLATES) {
       const res = generateFirmware(tpl.graph, { obfuscateSecrets: true });
-      expect(res.sourceCode).toContain("void setup()");
-      expect(res.sourceCode).toContain("void loop()");
-      expect(res.sourceCode).toContain(`(${tpl.targetId})`);
+      expect(res.files.map((f) => f.content).join("\n")).toContain("void setup()");
+      expect(res.files.map((f) => f.content).join("\n")).toContain("void loop()");
+      expect(res.files.map((f) => f.content).join("\n")).toContain(`(${tpl.targetId})`);
       if (tpl.targetId === "esp32c3") {
-        expect(res.sourceCode).toContain("esp_deep_sleep_enable_gpio_wakeup(");
-        expect(res.sourceCode).not.toContain("esp_sleep_enable_ext0_wakeup");
+        expect(res.files.map((f) => f.content).join("\n")).toContain("esp_deep_sleep_enable_gpio_wakeup(");
+        expect(res.files.map((f) => f.content).join("\n")).not.toContain("esp_sleep_enable_ext0_wakeup");
       }
       if (tpl.targetId === "esp32c6") {
-        expect(res.sourceCode).toContain("Serial1.begin(9600, SERIAL_8N1, 22, 23);");
-        expect(res.sourceCode).not.toContain("Serial2");
-        expect(res.sourceCode).toContain("(Core 0,");
+        expect(res.files.map((f) => f.content).join("\n")).toContain("Serial1.begin(9600, SERIAL_8N1, 22, 23);");
+        expect(res.files.map((f) => f.content).join("\n")).not.toContain("Serial2");
+        expect(res.files.map((f) => f.content).join("\n")).toContain("(Core 0,");
       }
     }
   });

@@ -28,7 +28,7 @@ import { useLogStore } from "./store/useLogStore";
 import { useTelemetryStore } from "./store/useTelemetryStore";
 import { useUpdaterStore } from "./store/useUpdaterStore";
 import { isTauriEnvironment, TauriApi } from "./services/tauri";
-import { generateFirmware, type GeneratedCode } from "./services/codegen";
+import { generateFirmware, type CodegenLayout, type GeneratedCode } from "./services/codegen";
 import { toFlowGraph } from "./store/flowStoreActions";
 
 const DRAWER_HEIGHT_KEY = "embedded_flow_studio_drawer_height";
@@ -62,6 +62,7 @@ export const App: React.FC = () => {
   const [isTopologyOpen, setIsTopologyOpen] = useState(false);
   const [generatedCode, setGeneratedCode] = useState<GeneratedCode | null>(null);
   const [obfuscateSecrets, setObfuscateSecrets] = useState(true);
+  const [codeLayout, setCodeLayout] = useState<CodegenLayout>("modular");
   const drawerHeightRef = useRef(drawerHeight);
   drawerHeightRef.current = drawerHeight;
 
@@ -159,7 +160,7 @@ export const App: React.FC = () => {
   const handleOpenCode = (obfuscate = obfuscateSecrets) => {
     const code = generateFirmware(
       toFlowGraph(nodes, edges, selectedTargetId),
-      { obfuscateSecrets: obfuscate }
+      { obfuscateSecrets: obfuscate, layout: codeLayout }
     );
     setGeneratedCode(code);
     setIsCodeModalOpen(true);
@@ -169,7 +170,16 @@ export const App: React.FC = () => {
     setObfuscateSecrets(obfuscate);
     const code = generateFirmware(
       toFlowGraph(nodes, edges, selectedTargetId),
-      { obfuscateSecrets: obfuscate }
+      { obfuscateSecrets: obfuscate, layout: codeLayout }
+    );
+    setGeneratedCode(code);
+  };
+
+  const handleToggleLayout = (layout: CodegenLayout) => {
+    setCodeLayout(layout);
+    const code = generateFirmware(
+      toFlowGraph(nodes, edges, selectedTargetId),
+      { obfuscateSecrets, layout }
     );
     setGeneratedCode(code);
   };
@@ -243,6 +253,7 @@ export const App: React.FC = () => {
         target={currentTarget}
         targetId={selectedTargetId}
         onToggleObfuscation={handleToggleObfuscation}
+        onToggleLayout={handleToggleLayout}
       />
 
       <VersionHistoryModal isOpen={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />

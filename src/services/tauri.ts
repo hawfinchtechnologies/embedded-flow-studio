@@ -54,7 +54,14 @@ export const TauriApi = {
     return await invoke<ValidationReport>("validate_flow", { graph });
   },
 
-  async flashFlow(req: { portPath: string; targetId: string; baudRate: number; eraseAll: boolean; sourceCode?: string }): Promise<void> {
+  async flashFlow(req: {
+    portPath: string;
+    targetId: string;
+    baudRate: number;
+    eraseAll: boolean;
+    sourceCode?: string;
+    files?: { path: string; content: string }[];
+  }): Promise<void> {
     if (!isTauriEnvironment()) return;
     await invoke("flash_flow", { req });
   },

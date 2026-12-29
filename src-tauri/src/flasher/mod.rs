@@ -1,36 +1,16 @@
 pub mod fqbn;
 pub mod models;
+pub mod workspace;
 
 use crate::error::{AppError, AppResult};
 use crate::logging::broadcast_log;
 pub use models::*;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use tauri::Emitter;
 
 pub(crate) fn create_sketch_workspace(prefix: &str, code: &str) -> std::io::Result<(tempfile::TempDir, PathBuf)> {
-    let mut builder = tempfile::Builder::new();
-    builder.prefix(prefix);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        builder.permissions(fs::Permissions::from_mode(0o700));
-    }
-    let dir = builder.tempdir()?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700))?;
-    }
-    let sketch_name = dir
-        .path()
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .ok_or_else(|| std::io::Error::other("Temporary sketch directory has no file name"))?;
-    let ino_path = dir.path().join(format!("{sketch_name}.ino"));
-    fs::write(&ino_path, code)?;
-    Ok((dir, ino_path))
+    workspace::create_sketch_workspace_files(prefix, Some(code), None)
 }
 
 const REQUIRED_LIBRARY_HEADERS: &[(&str, &str)] = &[
@@ -87,7 +67,6 @@ impl FlasherService {
             broadcast_log("ERROR", "FLASHER", detail);
         };
 
-        // Validate target_id and baud_rate strictly against the static allowlist before port checks
         let resolved = match fqbn::resolve_target_fqbn(&req.target_id, req.baud_rate) {
             Ok(r) => r,
             Err(err) => {
@@ -112,13 +91,17 @@ impl FlasherService {
             });
         }
 
-        // Check for local compiler
         let cli_path = Self::find_arduino_cli();
+        let has_payload = req.source_code.is_some()
+            || req.files.as_deref().is_some_and(|list| !list.is_empty());
 
-        if let (Some(cli), Some(code)) = (cli_path, req.source_code.as_ref()) {
-            // Step 1: Prepare sketch workspace
+        if let (Some(cli), true) = (cli_path, has_payload) {
             emit_step(10, "PREPARING", "Writing generated flow source into temporary build workspace...");
-            let (sketch_tempdir, _ino_path) = match create_sketch_workspace("efs_build_", code) {
+            let (sketch_tempdir, _ino_path) = match workspace::create_sketch_workspace_files(
+                "efs_build_",
+                req.source_code.as_deref(),
+                req.files.as_deref(),
+            ) {
                 Ok(pair) => pair,
                 Err(e) => {
                     let msg = format!("Failed creating sketch workspace: {e}");
@@ -128,16 +111,19 @@ impl FlasherService {
             };
             let sketch_dir_str = sketch_tempdir.path().to_string_lossy().to_string();
 
-            // Step 2: Ensure board core & block libraries are installed
             let cli_str = cli.to_string_lossy().to_string();
             if let Err(err) = fqbn::ensure_target_core_installed(&cli_str, &resolved, &emit_step) {
                 let msg = err.to_string();
                 emit_error("CORE_INSTALL_ERROR", &msg);
                 return Err(err);
             }
-            Self::resolve_and_install_libraries(&cli, code, &emit_step);
+            Self::resolve_and_install_libraries(
+                &cli,
+                req.source_code.as_deref(),
+                req.files.as_deref(),
+                &emit_step,
+            );
 
-            // Step 3: Compile
             emit_step(35, "COMPILING", &format!("Compiling firmware for target '{}'...", req.target_id));
             let compile_out = Command::new(&cli)
                 .args(["compile", "--fqbn", resolved.compile_fqbn, &sketch_dir_str])
@@ -162,17 +148,12 @@ impl FlasherService {
                 }
             }
 
-            // Step 4: Flash / Upload to bare-metal
+            let code_size = workspace::sketch_total_bytes(req.source_code.as_deref(), req.files.as_deref());
+            let file_count = workspace::sketch_file_count(req.source_code.as_deref(), req.files.as_deref());
+
             emit_step(65, "UPLOADING", &format!("Writing compiled binary to {} on port {}...", req.target_id, req.port_path));
             let upload_out = Command::new(&cli)
-                .args([
-                    "upload",
-                    "-p",
-                    &req.port_path,
-                    "--fqbn",
-                    &resolved.upload_fqbn,
-                    &sketch_dir_str,
-                ])
+                .args(["upload", "-p", &req.port_path, "--fqbn", &resolved.upload_fqbn, &sketch_dir_str])
                 .output();
 
             match upload_out {
@@ -187,7 +168,8 @@ impl FlasherService {
                             "port": req.port_path,
                             "baud": req.baud_rate,
                             "success": true,
-                            "codeSize": code.len(),
+                            "codeSize": code_size,
+                            "fileCount": file_count,
                         }),
                     );
                     Ok(())
@@ -232,7 +214,6 @@ impl FlasherService {
                 }
             }
         } else {
-            // Fallback simulated progress if no compiler installed
             emit_step(10, "SIMULATION", "No local compiler detected. Simulating bootloader handshake...");
             tokio::time::sleep(std::time::Duration::from_millis(400)).await;
             emit_step(50, "SIMULATION", "Simulating partition and app image write...");
@@ -254,22 +235,23 @@ impl FlasherService {
         }
     }
 
-    /// Automatically scans generated sketch source code for library requirements and installs them.
-    fn resolve_and_install_libraries<F>(cli: &Path, code: &str, emit_step: &F)
-    where
+    fn resolve_and_install_libraries<F>(
+        cli: &Path,
+        source_code: Option<&str>,
+        files: Option<&[SketchFile]>,
+        emit_step: &F,
+    ) where
         F: Fn(u8, &str, &str),
     {
-        let required_libs: Vec<&str> = REQUIRED_LIBRARY_HEADERS
-            .iter()
-            .filter(|(header, _)| code.contains(header))
-            .map(|(_, lib)| *lib)
-            .collect();
-
+        let required_libs = workspace::collect_required_libraries(
+            source_code,
+            files,
+            REQUIRED_LIBRARY_HEADERS,
+        );
         if required_libs.is_empty() {
             return;
         }
 
-        // Query installed libraries to avoid re-installing
         let list_output = Command::new(cli).args(["lib", "list"]).output();
         let installed_list = list_output
             .ok()
@@ -280,7 +262,6 @@ impl FlasherService {
             if !installed_list.contains(lib) {
                 emit_step(25, "DEPENDENCY_INSTALL", &format!("Auto-installing block library '{lib}'..."));
                 broadcast_log("INFO", "FLASHER", &format!("Installing missing embedded library '{lib}' into studio environment..."));
-
                 let _ = Command::new(cli).args(["lib", "install", lib]).output();
             }
         }
@@ -293,11 +274,9 @@ impl FlasherService {
         }
 
         let mut candidates = vec![
-            // macOS
             PathBuf::from("/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli"),
             PathBuf::from("/opt/homebrew/bin/arduino-cli"),
             PathBuf::from("/usr/local/bin/arduino-cli"),
-            // Linux
             PathBuf::from("/usr/bin/arduino-cli"),
         ];
 
@@ -306,7 +285,6 @@ impl FlasherService {
             candidates.push(home.join("bin/arduino-cli"));
         }
 
-        // Windows
         if let Some(local_data) = dirs::data_local_dir() {
             candidates.push(local_data.join(r"Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"));
             candidates.push(local_data.join(r"Arduino15\arduino-cli.exe"));
@@ -321,6 +299,7 @@ impl FlasherService {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn test_create_sketch_workspace_is_unique_and_cleaned_up() {

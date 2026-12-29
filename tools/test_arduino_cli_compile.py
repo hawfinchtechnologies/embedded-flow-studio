@@ -259,18 +259,24 @@ class TestArduinoCliRunner(unittest.TestCase):
             for entry in manifest:
                 ino_files = list(Path(entry["sketchDir"]).glob("*.ino"))
                 self.assertEqual(len(ino_files), 1, f"Expected 1 .ino in {entry['sketchDir']}")
-                content = ino_files[0].read_text(encoding="utf-8")
-                self.assertNotIn("#error", content, f"Unexpected #error in {ino_files[0]}")
-                for lineno, line in enumerate(content.splitlines(), start=1):
-                    match = directive_re.match(line)
-                    if match:
-                        trailing = re.sub(r"//.*$", "", match.group(1))
-                        trailing = re.sub(r"/\*.*?\*/", "", trailing).strip()
-                        self.assertEqual(
-                            trailing,
-                            "",
-                            f"Trailing tokens after preprocessor directive at {ino_files[0]}:{lineno}: {line}",
-                        )
+                all_files = ino_files + sorted(Path(entry["sketchDir"]).glob("*.h"))
+                self.assertTrue(
+                    any(f.name == "pins.h" for f in all_files),
+                    f"Expected modular pins.h in {entry['sketchDir']}",
+                )
+                for src_file in all_files:
+                    content = src_file.read_text(encoding="utf-8")
+                    self.assertNotIn("#error", content, f"Unexpected #error in {src_file}")
+                    for lineno, line in enumerate(content.splitlines(), start=1):
+                        match = directive_re.match(line)
+                        if match:
+                            trailing = re.sub(r"//.*$", "", match.group(1))
+                            trailing = re.sub(r"/\*.*?\*/", "", trailing).strip()
+                            self.assertEqual(
+                                trailing,
+                                "",
+                                f"Trailing tokens after preprocessor directive at {src_file}:{lineno}: {line}",
+                            )
 
 
 if __name__ == "__main__":

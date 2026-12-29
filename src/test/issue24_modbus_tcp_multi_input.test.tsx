@@ -60,7 +60,7 @@ describe("Issue #24 — Modbus TCP & RTU Multi-Input Register Mapping", () => {
         ],
       };
 
-      const code = generateFirmware(graph).sourceCode;
+      const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
       expect(code).toContain("uint16_t mbRegisters_mb_srv[2] = {0};");
       expect(code).toContain("void setModbusTcpWriteVal_mb_srv(float val, uint16_t regIdx = 0)");
       expect(code).toContain("mbRegisters_mb_srv[regIdx] = (uint16_t)val;");
@@ -90,7 +90,7 @@ describe("Issue #24 — Modbus TCP & RTU Multi-Input Register Mapping", () => {
       ],
     };
 
-    const code = generateFirmware(graph).sourceCode;
+    const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
     // di_b claims explicit index 2 first; di_a gets 0; di_c gets 1 (skipping 2)
     expect(code).toContain("setModbusTcpWriteVal_mb_mix(((raw_di_a) ? 1.0f : 0.0f), 0);");
     expect(code).toContain("setModbusTcpWriteVal_mb_mix(((raw_di_b) ? 1.0f : 0.0f), 2);");
@@ -123,7 +123,7 @@ describe("Issue #24 — Modbus TCP & RTU Multi-Input Register Mapping", () => {
       ],
     };
 
-    const code = generateFirmware(graph).sourceCode;
+    const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("bool mbRegDirty_mb_c06[2] = {false};");
     expect(code).toContain("mbRegDirty_mb_c06[regIdx] = true;");
     expect(code).toContain("uint16_t regAddr = (uint16_t)(40U + i);");
@@ -148,7 +148,7 @@ describe("Issue #24 — Modbus TCP & RTU Multi-Input Register Mapping", () => {
         { id: "e3", source: "di_3", target: "mb_exp", targetHandle: "writeVal" },
       ],
     };
-    const expandCode = generateFirmware(expandGraph).sourceCode;
+    const expandCode = generateFirmware(expandGraph).files.map((f) => f.content).join("\n");
     expect(expandCode).toContain("uint16_t mbRegisters_mb_exp[3] = {0};");
     expect(expandCode).toContain("setModbusTcpWriteVal_mb_exp(((raw_di_3) ? 1.0f : 0.0f), 2);");
 
@@ -165,7 +165,7 @@ describe("Issue #24 — Modbus TCP & RTU Multi-Input Register Mapping", () => {
         { id: "e2", source: "di_2", target: "mb_top", targetHandle: "writeVal" },
       ],
     };
-    const topCode = generateFirmware(edgeBoundGraph).sourceCode;
+    const topCode = generateFirmware(edgeBoundGraph).files.map((f) => f.content).join("\n");
     expect(topCode).toContain("uint16_t mbRegisters_mb_top[1] = {0};");
   });
 
@@ -205,7 +205,7 @@ describe("Issue #24 — Modbus TCP & RTU Multi-Input Register Mapping", () => {
       ],
     };
 
-    const code = generateFirmware(graph).sourceCode;
+    const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("uint16_t mbRegisters_mb_a[2] = {0};");
     expect(code).toContain("uint16_t mbRegisters_mb_b[2] = {0};");
     expect(code).toContain("setModbusTcpWriteVal_mb_a(((raw_s_di1) ? 1.0f : 0.0f), 0);");
@@ -231,7 +231,7 @@ describe("Issue #24 — Modbus TCP & RTU Multi-Input Register Mapping", () => {
       ],
     };
 
-    const code = generateFirmware(graph).sourceCode;
+    const code = generateFirmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("uint16_t modbusWriteRegs_rtu_w[2] = {0};");
     expect(code).toContain("bool modbusRegDirty_rtu_w[2] = {false};");
     expect(code).toContain("void setModbusWriteVal_rtu_w(float val, uint16_t regOffset = 0)");

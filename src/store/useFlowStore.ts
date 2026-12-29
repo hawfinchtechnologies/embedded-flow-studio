@@ -329,7 +329,14 @@ export const useFlowStore = create<FlowState>((set, get) => ({
     set({ isFlashing: true, flashProgress: { percentage: 0, step: "INIT", detail: "Connecting...", isComplete: false } });
     try {
       const code = generateFirmware(toFlowGraph(nodes, edges, selectedTargetId));
-      await TauriApi.flashFlow({ portPath: trimmedPort, targetId: selectedTargetId, baudRate, eraseAll, sourceCode: code.sourceCode });
+      await TauriApi.flashFlow({
+        portPath: trimmedPort,
+        targetId: selectedTargetId,
+        baudRate,
+        eraseAll,
+        sourceCode: code.sourceCode,
+        files: code.files.map((f) => ({ path: f.path, content: f.content })),
+      });
       if (!isTauriEnvironment()) set({ isFlashing: false });
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);

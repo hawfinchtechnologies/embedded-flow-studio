@@ -28,7 +28,7 @@ describe("Partial Nodes Codegen — IO, Logic & Subflows (interval_timer, adc_in
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("bool timerRunning_tmr_1 = false;");
     expect(code).toContain("void setTimerEnabled_tmr_1(bool enabled)");
     expect(code).toContain("xTimerStart(timerHandle_tmr_1, 0);");
@@ -53,7 +53,7 @@ describe("Partial Nodes Codegen — IO, Logic & Subflows (interval_timer, adc_in
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("float adcVolt_adc_1 = readAdcVoltage_adc_1();");
     expect(code).toContain("uint16_t adcRaw_adc_1 = readAdcRaw_adc_1();");
     expect(code).toContain("writePwm_pwm_1((uint32_t)((float)adcRaw_adc_1));");
@@ -79,7 +79,7 @@ describe("Partial Nodes Codegen — IO, Logic & Subflows (interval_timer, adc_in
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("resetCounter_cnt_1();");
     expect(code).toContain("stepCounter_cnt_1(&ovf_cnt_1)");
     expect(code).toContain("if (ovf_cnt_1)");
@@ -128,7 +128,7 @@ describe("Partial Nodes Codegen — IO, Logic & Subflows (interval_timer, adc_in
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("void setModbusWriteVal_mod_w(float val)");
     expect(code).toContain("void triggerModbus_mod_w()");
     expect(code).toContain("setModbusWriteVal_mod_w(adcVolt_adc_sp);");
@@ -162,7 +162,7 @@ describe("Partial Nodes Codegen — IO, Logic & Subflows (interval_timer, adc_in
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain('SD.open("/logs/\\"run\\".csv", FILE_APPEND)');
     expect(code).toContain("cacheSdData_sd_1(");
     expect(code).toContain("triggerSdFlush_sd_1();");
@@ -193,7 +193,7 @@ describe("Partial Nodes Codegen — IO, Logic & Subflows (interval_timer, adc_in
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("float fmtSlots_fmt_1[2] = {0};");
     expect(code).toContain("fmtSlots_fmt_1[0] = adcVolt_adc_t;");
     expect(code).toContain("fmtSlots_fmt_1[1] = adcVolt_adc_h;");

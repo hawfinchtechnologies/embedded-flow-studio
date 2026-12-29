@@ -73,6 +73,16 @@ Throughout this guide, formatting helps you spot actions immediately:
 
 ---
 
+## Exporting & Sharing Sketches
+
+Click **Firmware Code** in the top toolbar to inspect the generated sketch before uploading.
+
+- **Modular Sketch (default):** Splits your project into a clean sketch folder with `embedded_flow_studio.ino` and focused header files (`pins.h`, `secrets.h`, `network.h`, `sensors.h`, `protocols.h`, `tasks.h`)—only the files needed by your blocks are included. Click any file in the left **Sketch Folder** pane to view it, copy a single file with **Copy File**, or copy everything with **Copy All**.
+- **Single File:** Toggle to **Single File** to view and copy the entire sketch as one combined `.ino` file.
+- **Download .zip:** Saves a ready-to-open `embedded_flow_studio.zip` folder containing your sketch files and a `README.md` setup guide. Extract the archive and open `embedded_flow_studio.ino` in Arduino IDE to compile or share your project.
+
+---
+
 ## Keyboard Shortcuts
 
 | Action | Windows / Linux | macOS |

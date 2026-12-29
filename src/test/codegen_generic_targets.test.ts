@@ -79,7 +79,7 @@ describe("Generic Arduino targets (rp2040, stm32f401)", () => {
 
   it("emits clean non-ESP32 C++ for supported blocks on rp2040 and stm32f401", () => {
     for (const tid of GENERIC_TARGETS) {
-      const code = generateFirmware(buildSupportedGenericGraph(tid)).sourceCode;
+      const code = generateFirmware(buildSupportedGenericGraph(tid)).files.map((f) => f.content).join("\n");
       expect(code).not.toContain("#error");
       expect(code).toContain("analogReadResolution(12);");
       expect(code).toContain("Wire.setSDA(");
@@ -106,7 +106,7 @@ describe("Generic Arduino targets (rp2040, stm32f401)", () => {
   it("generates clean RP2040 code for the vibration_alarm_latch template", () => {
     const tpl = CURATED_TEMPLATES.find((t) => t.id === "vibration_alarm_latch");
     expect(tpl).toBeDefined();
-    const code = generateFirmware(tpl!.graph).sourceCode;
+    const code = generateFirmware(tpl!.graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("Target: Raspberry Pi Pico (RP2040) (rp2040)");
     expect(code).not.toContain("#error");
     expect(code).toContain("analogReadResolution(12);");
@@ -120,7 +120,7 @@ describe("Generic Arduino targets (rp2040, stm32f401)", () => {
       targetId: "stm32f401",
       nodes: [{ id: "sd1", type: "spi_device", position: { x: 0, y: 0 }, data: { sdFileName: "/log.txt" } }],
       edges: [],
-    }).sourceCode;
+    }).files.map((f) => f.content).join("\n");
     expect(code).toContain('SD.remove("/log.txt");');
     expect(code).not.toContain("SD.rename(");
     expect(code).not.toContain("/log.txt.old");
@@ -129,7 +129,7 @@ describe("Generic Arduino targets (rp2040, stm32f401)", () => {
       targetId: "rp2040",
       nodes: [{ id: "sd1", type: "spi_device", position: { x: 0, y: 0 }, data: { sdFileName: "/log.txt" } }],
       edges: [],
-    }).sourceCode;
+    }).files.map((f) => f.content).join("\n");
     expect(rp2040Code).toContain('SD.rename("/log.txt", "/log.txt.old");');
   });
 
@@ -141,7 +141,7 @@ describe("Generic Arduino targets (rp2040, stm32f401)", () => {
           targetId: tid,
           nodes: [{ id: "x1", type: nodeType, position: { x: 0, y: 0 }, data: {} }],
           edges: [],
-        }).sourceCode;
+        }).files.map((f) => f.content).join("\n");
         expect(code, `${tid} should block ${nodeType}`).toContain(`#error "Node type '${nodeType}' is not supported`);
       }
     }

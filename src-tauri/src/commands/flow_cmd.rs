@@ -31,6 +31,9 @@ pub fn validate_flash_request(
                 .into(),
         );
     }
+    if let Some(files) = req.files.as_deref() {
+        crate::flasher::workspace::validate_sketch_files(files)?;
+    }
     Ok(fqbn)
 }
 
@@ -237,6 +240,7 @@ mod tests {
             baud_rate,
             erase_all: false,
             source_code: Some("void setup(){} void loop(){}".into()),
+            files: None,
         }
     }
 
@@ -260,5 +264,21 @@ mod tests {
                 .unwrap_or_else(|e| panic!("expected valid target '{target}', got: {e}"));
             assert_eq!(fqbn.target_id, target);
         }
+    }
+
+    #[test]
+    fn test_validate_flash_request_rejects_traversal_sketch_files() {
+        let mut req = sample_flash_req("esp32", "/dev/ttyUSB0", 115200);
+        req.files = Some(vec![crate::flasher::SketchFile {
+            path: "../escape.h".into(),
+            content: "#pragma once\n".into(),
+        }]);
+        assert!(validate_flash_request(&req).is_err());
+
+        req.files = Some(vec![crate::flasher::SketchFile {
+            path: "pins.h".into(),
+            content: "#pragma once\n".into(),
+        }]);
+        assert!(validate_flash_request(&req).is_ok());
     }
 }

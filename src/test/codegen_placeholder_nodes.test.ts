@@ -26,7 +26,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
       ],
     };
 
-    const code = generateEsp32Firmware(graph, { obfuscateSecrets: true }).sourceCode;
+    const code = generateEsp32Firmware(graph, { obfuscateSecrets: true }).files.map((f) => f.content).join("\n");
     expect(code).toContain("#include <freertos/FreeRTOS.h>");
     expect(code).toContain("#include <freertos/task.h>");
     expect(code).toContain("volatile bool rtos_1_taskEnabled = false;");
@@ -64,7 +64,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
       ],
     };
 
-    const deepCode = generateEsp32Firmware(triggeredGraph).sourceCode;
+    const deepCode = generateEsp32Firmware(triggeredGraph).files.map((f) => f.content).join("\n");
     expect(deepCode).toContain("#include <esp_sleep.h>");
     expect(deepCode).toContain("const gpio_num_t WAKEUP_GPIO_PIN_pwr_deep = (gpio_num_t)33;");
     expect(deepCode).toContain("const int WAKEUP_PIN_LEVEL_pwr_deep = 1;");
@@ -80,7 +80,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
       nodes: [{ id: "pwr_light", type: "deep_sleep", data: { sleepMode: "light", sleepSeconds: 15 } }],
       edges: [],
     };
-    const lightCode = generateEsp32Firmware(lightStandalone).sourceCode;
+    const lightCode = generateEsp32Firmware(lightStandalone).files.map((f) => f.content).join("\n");
     expect(lightCode).toContain("esp_light_sleep_start();");
     expect(lightCode).toContain("enterPowerSaveSleep_pwr_light();");
     expect(lightCode).not.toContain("if (sleepRequested_pwr_light)");
@@ -111,7 +111,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
       ],
     };
 
-    const code = generateEsp32Firmware(graph).sourceCode;
+    const code = generateEsp32Firmware(graph).files.map((f) => f.content).join("\n");
     expect(code).toContain("#include <esp_wifi.h>");
     expect(code).toContain("static portMUX_TYPE espNowMux = portMUX_INITIALIZER_UNLOCKED;");
     expect(code).toContain('char espNowRxBuf[251] = "";');
@@ -139,7 +139,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
       ],
       edges: [{ id: "e1", source: "ota_lan", sourceHandle: "status", target: "oled_st", targetHandle: "line_1" }],
     };
-    const lanCode = generateEsp32Firmware(arduinoOtaGraph, { obfuscateSecrets: true }).sourceCode;
+    const lanCode = generateEsp32Firmware(arduinoOtaGraph, { obfuscateSecrets: true }).files.map((f) => f.content).join("\n");
     expect(lanCode).toContain("static const uint8_t MASK_KEY");
     expect(lanCode).toContain("OBF_OTA_PASS_ota_lan[]");
     expect(lanCode).not.toContain("top-secret-ota");
@@ -155,7 +155,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
         { id: "ota_lan", type: "ota_update", data: { otaMode: "arduino_ota", otaPort: 3232 } },
       ],
       edges: [],
-    }).sourceCode;
+    }).files.map((f) => f.content).join("\n");
     const setupIdx = wifiOtaCode.indexOf("void setup()");
     expect(wifiOtaCode.indexOf("setupWifi();", setupIdx)).toBeGreaterThan(-1);
     expect(wifiOtaCode.indexOf("ArduinoOTA.begin();", setupIdx)).toBeGreaterThan(
@@ -186,7 +186,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
         { id: "e3", source: "ota_https", sourceHandle: "status", target: "pub_st" },
       ],
     };
-    const httpCode = generateEsp32Firmware(httpTriggeredGraph, { obfuscateSecrets: false }).sourceCode;
+    const httpCode = generateEsp32Firmware(httpTriggeredGraph, { obfuscateSecrets: false }).files.map((f) => f.content).join("\n");
     expect(httpCode).toContain("#include <HTTPUpdate.h>");
     expect(httpCode).toContain("#include <WiFiClientSecure.h>");
     expect(httpCode).toContain("otaClient.setInsecure();");
@@ -236,7 +236,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
       ],
     };
 
-    const clientCode = generateEsp32Firmware(clientGraph).sourceCode;
+    const clientCode = generateEsp32Firmware(clientGraph).files.map((f) => f.content).join("\n");
     expect(clientCode).toContain("triggerModbusTcp_mb_fc03();");
     expect(clientCode).not.toContain("lastModbusTcpPoll_mb_fc03");
     expect(clientCode).toContain("setModbusTcpWriteVal_mb_fc06(");
@@ -269,7 +269,7 @@ describe("Placeholder Nodes Codegen — rtos_task, deep_sleep, esp_now, ota_upda
       edges: [{ id: "e1", source: "mb_srv", sourceHandle: "connected", target: "do_srv" }],
     };
 
-    const srvCode = generateEsp32Firmware(serverGraph).sourceCode;
+    const srvCode = generateEsp32Firmware(serverGraph).files.map((f) => f.content).join("\n");
     expect(srvCode).toContain("#include <WiFiServer.h>");
     expect(srvCode).toContain("WiFiServer mbServer_mb_srv(502);");
     expect(srvCode).toContain("mbServer_mb_srv.accept();");
