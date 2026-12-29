@@ -225,6 +225,7 @@ mod tests {
             "sub\\file.h",
             ".hidden.h",
             "bad.cpp",
+            "PINS.H",
             "NUL.h",
             "con.ino",
             "COM1.h",
@@ -240,7 +241,7 @@ mod tests {
 
     #[test]
     fn test_validate_sketch_files_rejects_duplicates_and_limits() {
-        let dupes = vec![file("pins.h", "a"), file("PINS.H", "b")];
+        let dupes = vec![file("pins.h", "a"), file("PINS.h", "b")];
         assert!(validate_sketch_files(&dupes).unwrap_err().contains("Duplicate"));
 
         let too_many: Vec<SketchFile> = (0..=MAX_SKETCH_FILES)
